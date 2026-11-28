@@ -13,3 +13,4 @@ Scores stay on the phone. Tap "Copy results for Claude" when back online and pas
 4. Test offline, commit and push. The phone picks up the new version on its second open while online.
 
 Results pasted from the app may include `check`, `review` and `sound` lists. Merge `sound` into the `sound/stats` doc the same way as flash/stats (higher t wins per word, bigger count per day), `check` into check/stats (higher r, then more answers, then later s), and `review` days into review/stats (later at wins).
+`reviewSound` days go into review/sound the same way as `review`.

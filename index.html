@@ -681,6 +681,11 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
         <p class="hint">Listen only. The card is blank and the word plays by itself. Say what it means, then tap the card to see the Italian and the English. These scores are separate from your reading flashcards and start from zero. A word is known by ear when 4 of your last 5 tries are right and the last one is right.</p>
         <p class="fc-today" id="sd-today"></p>
         <p class="fc-today tm-line" id="sd-time-line"></p>
+        <div id="sdrv-box" class="rv-box" hidden>
+          <h3 id="sdrv-title">Morning review</h3>
+          <p id="sdrv-text"></p>
+          <button type="button" id="sdrv-start" class="bigbtn">Start morning review</button>
+        </div>
         <div class="fc-counts">
           <div><b id="sd-n-learn">0</b><span>To learn</span></div>
           <div><b id="sd-n-new">0</b><span>Not heard yet</span></div>
@@ -884,7 +889,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
 <script>
 // Offline home-screen version: a local stand-in for Claude's database, seeded from data.json
 (function () {
-  var APP_VERSION = '202611280854';
+  var APP_VERSION = '202611281837';
   try { var t0 = localStorage.getItem('tab'); if (!t0 || t0 === 'practice') localStorage.setItem('tab', 'flash'); } catch (e) {}
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   function lsGet(k) { try { return JSON.parse(localStorage.getItem('odb:' + k) || 'null'); } catch (e) { return null; } }
@@ -941,7 +946,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     if (path === 'time/stats') return mergeTime(s, l);
     if (path === 'flash/later' || path === 'practice/stats') return l || s;
     if (path === 'check/stats') return mergeCheck(s, l);
-    if (path === 'review/stats') return mergeReview(s, l);
+    if (path === 'review/stats' || path === 'review/sound') return mergeReview(s, l);
     return s;
   }
   function snap(v) { return { exists: !!v, data: function () { return v; } }; }
@@ -998,6 +1003,10 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     arr(s['review/stats'] && s['review/stats'].days).forEach(function (x) { if (x && x.d) rBase[x.d] = n(x.at); });
     var review = mergeReview(s['review/stats'], lsGet('review/stats')).days.filter(function (x) { return n(x.at) > (rBase[x.d] || 0); });
     if (review.length) out.review = review;
+    var rsBase = {};
+    arr(s['review/sound'] && s['review/sound'].days).forEach(function (x) { if (x && x.d) rsBase[x.d] = n(x.at); });
+    var rsound = mergeReview(s['review/sound'], lsGet('review/sound')).days.filter(function (x) { return n(x.at) > (rsBase[x.d] || 0); });
+    if (rsound.length) out.reviewSound = rsound;
     return out;
   }
   function mins(r) { return Math.round(r.time.reduce(function (a, d) { return a + d.u; }, 0) / 60); }
@@ -2174,6 +2183,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
       if (dl && typeof dl === 'object') Object.keys(dl).forEach(function (k) { sdDays[k] = Math.max(sdDays[k] || 0, num(dl[k])); });
       sdDirty = sdDirty || localStorage.getItem('sd-dirty') === '1';
     } catch (e) {}
+    sdRvInit(db);
     if (!db) { sdRefresh(); return; }
     sdRef = db.doc('sound/stats');
     tmo(sdRef.get()).then(function (snap) {
@@ -2234,6 +2244,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
       t.appendChild(el('span', '', 'This session: ' + tx + '  ·  ' + sdSess.cards + (sdSess.cards === 1 ? ' card' : ' cards')));
     }
     var inRound = !!(sdRound && !sdRound.done);
+    sdRvRefresh(inRound);
     $('sd-setup').hidden = inRound || !!(sdRound && sdRound.done);
     $('sd-active').hidden = !inRound;
     $('sd-result').hidden = !(sdRound && sdRound.done);
@@ -2264,12 +2275,13 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     $('sd-card').setAttribute('aria-label', 'Listen to the word. Tap to check.');
     sdRefresh();
   }
-  function sdStart(repeat) {
-    var words = repeat && sdRound ? shuffle(sdRound.words.slice()) : sdBuild();
+  function sdStart(repeat, custom) {
+    var morning = !!custom || !!(repeat && sdRound && sdRound.morning);
+    var words = custom ? custom : (repeat && sdRound ? shuffle(sdRound.words.slice()) : sdBuild());
     if (!words.length) return;
     var before = {};
     words.forEach(function (w) { before[w.it] = sdLevel(w.it) === 'known'; });
-    sdRound = { queue: words.slice(), words: words.slice(), seen: {}, first: {}, total: words.length, before: before, done: false };
+    sdRound = { queue: words.slice(), words: words.slice(), seen: {}, first: {}, total: words.length, before: before, done: false, morning: morning };
     sdUndo = [];
     tmTick('fc');
     sdSessTick();
@@ -2322,6 +2334,11 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     var right = keys.filter(function (k) { return sdRound.first[k]; }).length;
     var newKnown = keys.filter(function (k) { return !sdRound.before[k] && sdLevel(k) === 'known'; }).length;
     var msg = right + ' of ' + keys.length + ' right the first time.';
+    if (sdRound.morning && !sdRv.days[today()]) {
+      sdRv.days[today()] = { d: today(), at: Date.now(), n: keys.length, right: right };
+      sdRvDirty = true; sdRvSave(); sdRvPush();
+      msg = 'Morning review done! ' + msg;
+    }
     if (newKnown) msg += ' ' + newKnown + (newKnown === 1 ? ' word is' : ' words are') + ' now known by ear.';
     $('sd-result-text').textContent = msg;
     var ul = $('sd-missed'); clear(ul);
@@ -2354,6 +2371,97 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
       try { localStorage.setItem('sd-mix2', JSON.stringify(sdMix)); } catch (e) {}
       sdRefresh();
     });
+  });
+
+
+  // ----- Sound morning review: the words heard since the last one (leaving out the last 3 hours), once through by ear
+  // Saved in review/sound { days: [{ d, at, n, right }] }
+  var sdRv = { days: {} }, sdRvRef = null, sdRvDirty = false, sdRvSaving = false;
+  function sdRvMerge(list) {
+    arr(list).forEach(function (x) {
+      if (x && typeof x.d === 'string' && (!sdRv.days[x.d] || num(x.at) > num(sdRv.days[x.d].at)))
+        sdRv.days[x.d] = { d: x.d, at: num(x.at), n: num(x.n), right: num(x.right) };
+    });
+  }
+  function sdRvSave() {
+    try {
+      localStorage.setItem('sdrv-stats', JSON.stringify(Object.keys(sdRv.days).map(function (k) { return sdRv.days[k]; })));
+      localStorage.setItem('sdrv-dirty', sdRvDirty ? '1' : '');
+    } catch (e) {}
+  }
+  function sdRvPush() {
+    if (!sdRvDirty || !sdRvRef || sdRvSaving) return;
+    sdRvSaving = true;
+    tmo(sdRvRef.get()).then(function (snap) {
+      if (snap.exists) sdRvMerge((snap.data() || {}).days);
+      return tmo(sdRvRef.set({ days: Object.keys(sdRv.days).sort().map(function (k) { return sdRv.days[k]; }), updated: new Date().toISOString() }), 15000);
+    }).then(function () { sdRvSaving = false; sdRvDirty = false; sdRvSave(); }, function () { sdRvSaving = false; });
+  }
+  window.addEventListener('online', function () { sdRvPush(); });
+  setInterval(function () { if (navigator.onLine !== false) sdRvPush(); }, 60000);
+  function sdRvInit(db) {
+    try {
+      sdRvMerge(JSON.parse(localStorage.getItem('sdrv-stats') || 'null'));
+      sdRvDirty = sdRvDirty || localStorage.getItem('sdrv-dirty') === '1';
+    } catch (e) {}
+    if (!db) return;
+    sdRvRef = db.doc('review/sound');
+    tmo(sdRvRef.get()).then(function (snap) {
+      if (snap.exists) sdRvMerge((snap.data() || {}).days);
+      sdRvSave(); sdRefresh();
+      if (sdRvDirty) sdRvPush();
+    }, function () {});
+  }
+  function sdRvWords() {
+    var now = Date.now(), last = 0;
+    Object.keys(sdRv.days).forEach(function (k) { if (num(sdRv.days[k].at) > last) last = num(sdRv.days[k].at); });
+    var from = Math.max(last, now - 30 * 3600000), to = now - 3 * 3600000;
+    var byIt = {};
+    sdWords().forEach(function (w) { byIt[w.it] = w; });
+    var list = Object.keys(sd).filter(function (it) { var t = num(sd[it].s); return byIt[it] && t > from && t <= to; })
+      .map(function (it) { return byIt[it]; });
+    list = shuffle(list);
+    list.sort(function (a, b) {
+      return (sdEntry(b.it).h.slice(-1) === '0' ? 1 : 0) - (sdEntry(a.it).h.slice(-1) === '0' ? 1 : 0);
+    });
+    return list;
+  }
+  function sdRvStreak() {
+    var st = 0, day = new Date();
+    if (!sdRv.days[today()]) day.setDate(day.getDate() - 1);
+    for (var g = 0; g < 400; g++) {
+      var key = day.getFullYear() + '-' + ('0' + (day.getMonth() + 1)).slice(-2) + '-' + ('0' + day.getDate()).slice(-2);
+      if (!sdRv.days[key]) break;
+      st++; day.setDate(day.getDate() - 1);
+    }
+    return st;
+  }
+  function sdRvRefresh(inRound) {
+    var box = $('sdrv-box');
+    if (!box || !sdRv) return;
+    if (inRound) { box.hidden = true; return; }
+    var done = sdRv.days[today()], st = sdRvStreak();
+    var streak = st > 1 ? ' ' + st + ' mornings in a row.' : '';
+    if (done) {
+      box.hidden = false; box.classList.add('rv-done');
+      $('sdrv-title').textContent = 'Morning review done ✓';
+      $('sdrv-text').textContent = done.right + ' of ' + done.n + ' right the first time.' + streak;
+      $('sdrv-start').hidden = true;
+      return;
+    }
+    var list = sdRvWords();
+    box.classList.remove('rv-done');
+    $('sdrv-title').textContent = 'Morning review';
+    if (!list.length) { box.hidden = true; return; }
+    box.hidden = false;
+    var n = Math.min(list.length, 30);
+    $('sdrv-text').textContent = n + (n === 1 ? ' word' : ' words') + ' you heard last night' + (list.length > n ? ' (the ' + n + ' that need it most, of ' + list.length + ')' : '') +
+      '. Listen to each one once, to lock in what you learned before you slept.' + streak;
+    $('sdrv-start').hidden = false;
+  }
+  $('sdrv-start').addEventListener('click', function () {
+    var list = sdRvWords().slice(0, 30);
+    if (list.length) sdStart(false, shuffle(list));
   });
 
   // ----- Morning review: the words from last night's practice, once through the next morning
