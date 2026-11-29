@@ -678,7 +678,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     <div id="view-sound" hidden>
       <section>
         <h2>Sound cards</h2>
-        <p class="hint">Listen only. The card is blank and the word plays by itself. Say what it means, then tap the card to see the Italian and the English. These scores are separate from your reading flashcards and start from zero. A word is known by ear when 4 of your last 5 tries are right and the last one is right.</p>
+        <p class="hint">Listen only. The card is blank and the word plays by itself. Say what it means, then tap the card to see the Italian and the English. These scores are separate from your reading flashcards and start from zero. A word is known by ear when 3 of your last 4 tries are right and the last one is right.</p>
         <p class="fc-today" id="sd-today"></p>
         <p class="fc-today tm-line" id="sd-time-line"></p>
         <div id="sdrv-box" class="rv-box" hidden>
@@ -890,7 +890,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
 <script>
 // Offline home-screen version: a local stand-in for Claude's database, seeded from data.json
 (function () {
-  var APP_VERSION = '202611290917';
+  var APP_VERSION = '202611290919';
   try { var t0 = localStorage.getItem('tab'); if (!t0 || t0 === 'practice') localStorage.setItem('tab', 'flash'); } catch (e) {}
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   function lsGet(k) { try { return JSON.parse(localStorage.getItem('odb:' + k) || 'null'); } catch (e) { return null; } }
@@ -2216,9 +2216,10 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
   function sdLevel(it) {
     var h = sdEntry(it).h;
     if (!h) return 'new';
-    var last = h.slice(-5), right = 0;
+    // Known by ear = 3 of the last 4 tries right, and the last one right (his rule, Nov 29)
+    var last = h.slice(-4), right = 0;
     for (var i = 0; i < last.length; i++) if (last.charAt(i) === '1') right++;
-    if (right >= 4 && h.slice(-1) === '1') return 'known';
+    if (right >= 3 && h.slice(-1) === '1') return 'known';
     return right / last.length < 0.5 ? 'hard' : 'close';
   }
   function sdLocalSave() {
