@@ -889,7 +889,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
 <script>
 // Offline home-screen version: a local stand-in for Claude's database, seeded from data.json
 (function () {
-  var APP_VERSION = '202611281837';
+  var APP_VERSION = '202611290751';
   try { var t0 = localStorage.getItem('tab'); if (!t0 || t0 === 'practice') localStorage.setItem('tab', 'flash'); } catch (e) {}
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   function lsGet(k) { try { return JSON.parse(localStorage.getItem('odb:' + k) || 'null'); } catch (e) { return null; } }
@@ -957,6 +957,8 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
           get: function () { return Promise.resolve(snap(view(seed, path))); },
           set: function (v) {
             if (path.indexOf('backup/') === 0) return Promise.resolve();
+            // The word chart can't be saved here; Sound card results for it wait in the phone and go out with "Copy results"
+            if (path === 'progress/current') return Promise.reject(new Error('offline'));
             return lsSet(path, v) ? Promise.resolve() : Promise.reject(new Error('full'));
           },
           onSnapshot: function (ok) { setTimeout(function () { ok(snap(view(seed, path))); }, 0); return function () {}; }
@@ -993,6 +995,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     var out = { v: 1, app: APP_VERSION, data: seed.generated || '', at: new Date().toISOString(), words: words, days: days, time: time };
     if (later) out.later = arr(later.words);
     if (check.length) out.check = check;
+    try { var ep = JSON.parse(localStorage.getItem('ear-pending') || '[]'); if (Array.isArray(ep) && ep.length) out.ear = ep; } catch (e) {}
     var sBase = {}, sBaseDays = {};
     arr(s['sound/stats'] && s['sound/stats'].words).forEach(function (w) { if (w && w.it) sBase[w.it] = n(w.t); });
     arr(s['sound/stats'] && s['sound/stats'].days).forEach(function (d) { if (d && d.d) sBaseDays[d.d] = n(d.n); });
@@ -1025,7 +1028,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     function refresh() {
       seedP.then(function (seed) {
         var r = results(seed);
-        document.getElementById('off-sum').textContent = (r.words.length || r.check || r.review || r.sound)
+        document.getElementById('off-sum').textContent = (r.words.length || r.check || r.review || r.sound || r.ear)
           ? r.words.length + ' words practised' + (r.sound ? ', ' + r.sound.words.length + ' sound cards' : '') + (r.check ? ', ' + r.check.length + ' word checks' : '') + ' and ' + mins(r) + ' minutes not sent to Claude yet. When you are back online, tap Copy and paste it in your Learning Italian chat.'
           : 'Nothing new to send. Works with no internet once added to your Home Screen.';
       });
@@ -1123,6 +1126,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
   }
 
   function render(d) {
+    d = earView(d);
     var poolAll = arr(d.pool);
     var pool = poolAll.filter(function (w) { return marks[w.it] !== 'know' && marks[w.it] !== 'unsure'; });
     var words = arr(d.words).concat(poolAll.filter(function (w) { return marks[w.it] === 'know'; }).map(function (w) {
@@ -2118,6 +2122,75 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
 
 
 
+
+  // ----- Sound cards feed the word chart (his rule, Nov 28): each day is one session; only the first try at a word that day counts.
+  // Right adds a clean session (3 = Solid), a miss makes it Shaky. Saved into progress/current words (field ear = last day counted).
+  var earPending = [], earRef = null, earSaving = false, earTimer = null;
+  try { var ep0 = JSON.parse(localStorage.getItem('ear-pending') || 'null'); if (Array.isArray(ep0)) earPending = ep0; } catch (e) {}
+  function earSave() { try { localStorage.setItem('ear-pending', JSON.stringify(earPending)); } catch (e) {} }
+  function earApply(data, events) {
+    if (!data || !events || !events.length) return { data: data, changed: false };
+    var out = JSON.parse(JSON.stringify(data)), changed = false;
+    out.words = arr(out.words); out.pool = arr(out.pool);
+    events.forEach(function (ev) {
+      var w = null;
+      for (var i = 0; i < out.words.length; i++) if (out.words[i].it === ev.it) { w = out.words[i]; break; }
+      if (!w) {
+        for (var j = 0; j < out.pool.length; j++) if (out.pool[j].it === ev.it) {
+          var p = out.pool.splice(j, 1)[0];
+          var mk = marks[p.it] || p.sorted;
+          w = { it: p.it, en: p.en, group: p.group, status: mk === 'know' ? 'solid' : (mk === 'unsure' ? 'shaky' : 'new'), clean: mk === 'know' ? 3 : 0, note: 'From Sound cards.' };
+          if (mk === 'know' || mk === 'unsure') w.selfMarked = true;
+          out.words.push(w);
+          break;
+        }
+      }
+      if (!w || w.ear === ev.d) return;
+      w.ear = ev.d; changed = true;
+      if (ev.ok) {
+        if (w.status !== 'solid') {
+          w.clean = Math.min(3, num(w.clean) + 1);
+          if (w.clean >= 3) w.status = 'solid';
+          else if (w.status !== 'shaky') w.status = 'new';
+        }
+      } else { w.status = 'shaky'; w.clean = 0; }
+    });
+    return { data: out, changed: changed };
+  }
+  function earView(d) { try { return earPending.length ? earApply(d, earPending).data : d; } catch (e) { return d; } }
+  function earNote(it, ok) {
+    var d = today();
+    if (earPending.some(function (x) { return x.it === it && x.d === d; })) return;
+    var ws = lastData ? arr(lastData.words) : [];
+    for (var i = 0; i < ws.length; i++) if (ws[i].it === it && ws[i].ear === d) return;
+    earPending.push({ it: it, d: d, ok: !!ok });
+    earSave();
+    if (earTimer) clearTimeout(earTimer);
+    earTimer = setTimeout(function () { earTimer = null; earPush(); if (lastData) { try { render(lastData); } catch (e) {} } }, 1500);
+  }
+  function earPush() {
+    if (!earPending.length || !earRef || earSaving) return;
+    earSaving = true;
+    var sending = earPending.slice();
+    tmo(earRef.get()).then(function (snap) {
+      if (!snap.exists) throw new Error('missing');
+      var r = earApply(snap.data() || {}, sending);
+      if (!r.changed) return null;
+      return tmo(earRef.set(r.data), 15000);
+    }).then(function () {
+      earSaving = false;
+      earPending = earPending.filter(function (x) { return !sending.some(function (y) { return y.it === x.it && y.d === x.d; }); });
+      earSave();
+    }, function () { earSaving = false; });
+  }
+  function earInit(db) {
+    if (!db) return;
+    earRef = db.doc('progress/current');
+    earPush();
+  }
+  window.addEventListener('online', function () { earPush(); });
+  setInterval(function () { if (navigator.onLine !== false) earPush(); }, 60000);
+
   // ----- Sound cards: listening only, with their own scores in sound/stats { words: [{ it, h, t, r, s }], days: [{ d, n }] }
   var sd = {}, sdDays = {}, sdRef = null, sdDirty = false, sdSaving = false, sdTimer = null, sdRound = null, sdUndo = [], sdFlipped = false;
   var sdMix = { 'new': 6, hard: 3, close: 2, known: 1 };
@@ -2289,6 +2362,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     $('sd-card').focus();
   }
   function sdRecord(it, ok) {
+    earNote(it, ok);
     var e = sdEntry(it);
     sd[it] = { h: (e.h + (ok ? '1' : '0')).slice(-20), t: e.t + 1, r: e.r + (ok ? 1 : 0), s: Date.now() };
     var d = today();
@@ -2931,6 +3005,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     }, function () {});
   }
   function fcInit(db) {
+    earInit(db);
     sdInit(db);
     ckInit(db);
     rvInit(db);

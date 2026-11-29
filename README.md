@@ -14,3 +14,4 @@ Scores stay on the phone. Tap "Copy results for Claude" when back online and pas
 
 Results pasted from the app may include `check`, `review` and `sound` lists. Merge `sound` into the `sound/stats` doc the same way as flash/stats (higher t wins per word, bigger count per day), `check` into check/stats (higher r, then more answers, then later s), and `review` days into review/stats (later at wins).
 `reviewSound` days go into review/sound the same way as `review`.
+`ear` is a list of Sound card first-tries-of-the-day ({it, d, ok}) for the word chart: apply each to progress/current like the page does (skip if the word's `ear` already equals d; right adds a clean session, 3 = solid; a miss makes it shaky; pool words move into words).
