@@ -758,6 +758,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
           <div class="fc-row">
             <button type="button" id="sd-again" class="bigbtn">New round</button>
             <button type="button" id="sd-repeat" class="textbtn" style="margin:0">Repeat this round</button>
+            <button type="button" id="sd-setup-btn" class="textbtn" style="margin:0">Change settings</button>
           </div>
         </div>
         <p id="sd-save" class="hint" role="status"></p>
@@ -889,7 +890,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
 <script>
 // Offline home-screen version: a local stand-in for Claude's database, seeded from data.json
 (function () {
-  var APP_VERSION = '202611290751';
+  var APP_VERSION = '202611290917';
   try { var t0 = localStorage.getItem('tab'); if (!t0 || t0 === 'practice') localStorage.setItem('tab', 'flash'); } catch (e) {}
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   function lsGet(k) { try { return JSON.parse(localStorage.getItem('odb:' + k) || 'null'); } catch (e) { return null; } }
@@ -2431,6 +2432,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
   $('sd-start').addEventListener('click', function () { sdStart(false); });
   $('sd-again').addEventListener('click', function () { sdStart(false); });
   $('sd-repeat').addEventListener('click', function () { sdStart(true); });
+  $('sd-setup-btn').addEventListener('click', function () { sdRound = null; sdUndo = []; sdRefresh(); $('sd-setup').scrollIntoView({ block: 'start' }); });
   $('sd-got').addEventListener('click', function () { sdAnswer(true); });
   $('sd-miss').addEventListener('click', function () { sdAnswer(false); });
   $('sd-undo').addEventListener('click', sdUndoLast);
