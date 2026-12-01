@@ -890,7 +890,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
 <script>
 // Offline home-screen version: a local stand-in for Claude's database, seeded from data.json
 (function () {
-  var APP_VERSION = '202611301808';
+  var APP_VERSION = '202612010117';
   try { var t0 = localStorage.getItem('tab'); if (!t0 || t0 === 'practice') localStorage.setItem('tab', 'flash'); } catch (e) {}
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   function lsGet(k) { try { return JSON.parse(localStorage.getItem('odb:' + k) || 'null'); } catch (e) { return null; } }
@@ -945,7 +945,9 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     var s = (seed.docs || {})[path], l = lsGet(path);
     if (path === 'flash/stats' || path === 'sound/stats') return mergeStats(s, l);
     if (path === 'time/stats') return mergeTime(s, l);
-    if (path === 'flash/later' || path === 'practice/stats') return l || s;
+    // The newer Later pile wins (Claude may have changed it in your account)
+    if (path === 'flash/later') return (l && s && String(s.updated || '') > String(l.updated || '')) ? s : (l || s);
+    if (path === 'practice/stats') return l || s;
     if (path === 'check/stats') return mergeCheck(s, l);
     if (path === 'review/stats' || path === 'review/sound') return mergeReview(s, l);
     return s;
@@ -1016,48 +1018,58 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
   function mins(r) { return Math.round(r.time.reduce(function (a, d) { return a + d.u; }, 0) / 60); }
 
   document.addEventListener('DOMContentLoaded', function () {
-    var anchor = document.getElementById('fc-save');
-    if (!anchor) return;
-    var box = document.createElement('div');
-    box.className = 'off-box';
-    box.innerHTML = '<p><b>Offline app.</b> <span id="off-sum">Checking…</span></p>' +
-      '<div class="row"><button type="button" id="off-copy">Copy results for Claude</button>' +
-      '<button type="button" id="off-share">Share as a file</button></div>' +
-      '<textarea id="off-text" readonly hidden></textarea>';
-    anchor.parentNode.insertBefore(box, anchor.nextSibling);
+    // The same results box on the Flashcards and the Sound tab
+    var boxes = [];
+    ['fc-save', 'sd-save'].forEach(function (id) {
+      var anchor = document.getElementById(id);
+      if (!anchor) return;
+      var box = document.createElement('div');
+      box.className = 'off-box';
+      box.innerHTML = '<p><b>Offline app.</b> <span class="off-sum">Checking…</span></p>' +
+        '<div class="row"><button type="button" class="off-copy">Copy results for Claude</button>' +
+        '<button type="button" class="off-share">Share as a file</button></div>' +
+        '<textarea class="off-text" readonly hidden></textarea>';
+      anchor.parentNode.insertBefore(box, anchor.nextSibling);
+      boxes.push(box);
+    });
+    if (!boxes.length) return;
     function text(seed) { return 'ITALIANO OFFLINE RESULTS\n' + JSON.stringify(results(seed)); }
     function refresh() {
       seedP.then(function (seed) {
         var r = results(seed);
-        document.getElementById('off-sum').textContent = (r.words.length || r.check || r.review || r.sound || r.ear)
-          ? r.words.length + ' words practised' + (r.sound ? ', ' + r.sound.words.length + ' sound cards' : '') + (r.check ? ', ' + r.check.length + ' word checks' : '') + ' and ' + mins(r) + ' minutes not sent to Claude yet. When you are back online, tap Copy and paste it in your Learning Italian chat.'
+        var msg = (r.words.length || r.check || r.review || r.sound || r.ear)
+          ? (r.sound ? r.sound.words.length + ' sound words, ' : '') + r.words.length + ' flashcard words' + (r.check ? ', ' + r.check.length + ' word checks' : '') + ' and ' + mins(r) + ' minutes not sent to Claude yet. When you are back online, tap Copy and paste it in your Learning Italian chat.'
           : 'Nothing new to send. Works with no internet once added to your Home Screen.';
+        boxes.forEach(function (bx) { bx.querySelector('.off-sum').textContent = msg; });
       });
     }
     refresh();
     setInterval(refresh, 15000);
     document.addEventListener('click', function () { setTimeout(refresh, 1500); });
     document.addEventListener('visibilitychange', refresh);
-    document.getElementById('off-copy').addEventListener('click', function () {
-      seedP.then(function (seed) {
-        var t = text(seed), ta = document.getElementById('off-text');
-        function shown() { ta.hidden = false; ta.value = t; ta.focus(); ta.select(); }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(t).then(function () {
-            document.getElementById('off-copy').textContent = 'Copied ✓';
-            setTimeout(function () { document.getElementById('off-copy').textContent = 'Copy results for Claude'; }, 2500);
-          }, shown);
-        } else shown();
+    boxes.forEach(function (bx) {
+      var btn = bx.querySelector('.off-copy'), ta = bx.querySelector('.off-text');
+      btn.addEventListener('click', function () {
+        seedP.then(function (seed) {
+          var t = text(seed);
+          function shown() { ta.hidden = false; ta.value = t; ta.focus(); ta.select(); }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(t).then(function () {
+              btn.textContent = 'Copied ✓';
+              setTimeout(function () { btn.textContent = 'Copy results for Claude'; }, 2500);
+            }, shown);
+          } else shown();
+        });
       });
-    });
-    document.getElementById('off-share').addEventListener('click', function () {
-      seedP.then(function (seed) {
-        var t = text(seed);
-        try {
-          var file = new File([t], 'italiano-results.txt', { type: 'text/plain' });
-          if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(function () {}); return; }
-        } catch (e) {}
-        if (navigator.share) navigator.share({ text: t }).catch(function () {});
+      bx.querySelector('.off-share').addEventListener('click', function () {
+        seedP.then(function (seed) {
+          var t = text(seed);
+          try {
+            var file = new File([t], 'italiano-results.txt', { type: 'text/plain' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(function () {}); return; }
+          } catch (e) {}
+          if (navigator.share) navigator.share({ text: t }).catch(function () {});
+        });
       });
     });
   });
