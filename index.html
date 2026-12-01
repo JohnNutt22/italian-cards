@@ -763,6 +763,48 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
         </div>
         <p id="sd-save" class="hint" role="status"></p>
       </section>
+
+      <section id="sk-sec" aria-labelledby="sk-h">
+        <h2 id="sk-h">Real check by ear</h2>
+        <p class="hint">Find out which words you really know by sound. The card is blank and the word plays by itself. Every word comes up twice: first you go through all of them once, then each one again. Right both times: <b>Locked in by ear</b>. These words leave your Sound cards and stay locked in. Right once: <b>Almost</b>. Missed both times: <b>Start over</b>. Almost and Start over words go back into your Sound cards to practice (as Almost or Hard). Then check them again, until every word is locked in by ear. Stop whenever you want and pick up where you left off.</p>
+        <div class="fc-counts ck-counts">
+          <div class="ck-lock"><b id="sk-n-lock">0</b><span>Locked in by ear</span></div>
+          <div><b id="sk-n-close">0</b><span>Almost</span></div>
+          <div class="ck-redo"><b id="sk-n-redo">0</b><span>Start over</span></div>
+        </div>
+        <p class="ck-line" id="sk-line"></p>
+        <p class="fc-today" id="sk-round" hidden style="margin:-0.4rem 0 1rem"></p>
+        <div id="sk-setup">
+          <button type="button" id="sk-start" class="bigbtn">Start checking</button>
+          <p class="hint" id="sk-note"></p>
+          <button type="button" id="sk-again" class="textbtn" hidden></button>
+        </div>
+        <div id="sk-active" hidden>
+          <p class="sort-meta"><span id="sk-tag"></span><span id="sk-pos"></span></p>
+          <button type="button" id="sk-card" class="card" aria-pressed="false">
+            <span class="card-inner">
+              <span class="face front"><span class="sd-listen">Listen, then tap to check</span></span>
+              <span class="face back"><span class="sd-it" id="sk-q2" lang="it"></span><span class="sd-en" id="sk-a"></span></span>
+            </span>
+          </button>
+          <div class="pr-play fc-play" id="sk-play">
+            <button type="button" id="sk-say" class="textbtn">Play again</button>
+            <button type="button" id="sk-say-slow" class="textbtn">Play slowly</button>
+          </div>
+          <div class="fbtns">
+            <button type="button" class="fbtn f-got" id="sk-got">Got it</button>
+            <button type="button" class="fbtn f-miss" id="sk-miss">Missed</button>
+          </div>
+          <div class="sort-tools">
+            <button type="button" id="sk-undo" class="textbtn">Undo last answer</button>
+            <button type="button" id="sk-end" class="textbtn">Stop for now</button>
+          </div>
+        </div>
+        <details class="box ck-lists" id="sk-lists">
+          <summary>See the words in each pool</summary>
+          <div id="sk-lists-body"></div>
+        </details>
+      </section>
     </div>
 
     <div id="view-practice" hidden>
@@ -890,7 +932,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
 <script>
 // Offline home-screen version: a local stand-in for Claude's database, seeded from data.json
 (function () {
-  var APP_VERSION = '202612010117';
+  var APP_VERSION = '202612010125';
   try { var t0 = localStorage.getItem('tab'); if (!t0 || t0 === 'practice') localStorage.setItem('tab', 'flash'); } catch (e) {}
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   function lsGet(k) { try { return JSON.parse(localStorage.getItem('odb:' + k) || 'null'); } catch (e) { return null; } }
@@ -948,7 +990,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     // The newer Later pile wins (Claude may have changed it in your account)
     if (path === 'flash/later') return (l && s && String(s.updated || '') > String(l.updated || '')) ? s : (l || s);
     if (path === 'practice/stats') return l || s;
-    if (path === 'check/stats') return mergeCheck(s, l);
+    if (path === 'check/stats' || path === 'check/sound') return mergeCheck(s, l);
     if (path === 'review/stats' || path === 'review/sound') return mergeReview(s, l);
     return s;
   }
@@ -990,14 +1032,19 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     arr(s['time/stats'] && s['time/stats'].days).forEach(function (d) { if (d && d.d) baseT[d.d] = d; });
     var time = tm.days.filter(function (d) { var b = baseT[d.d] || {}; return Math.round(d.fc) > n(b.fc) || Math.round(d.pr) > n(b.pr); })
       .map(function (d) { var b = baseT[d.d] || {}; return { d: d.d, fc: Math.round(d.fc), pr: Math.round(d.pr), u: Math.max(0, Math.round(d.fc - n(b.fc) + d.pr - n(b.pr))) }; });
-    var cBase = {};
-    arr(s['check/stats'] && s['check/stats'].words).forEach(function (x) { if (ckOk(x)) cBase[x.it] = x; });
-    var check = mergeCheck(s['check/stats'], lsGet('check/stats')).words.filter(function (x) { return x !== cBase[x.it] && ckWins(x, cBase[x.it]); })
-      .map(function (x) { var o = { it: x.it, a: x.a, s: n(x.s), r: n(x.r) }; if (typeof x.p === 'string') o.p = x.p; return o; });
+    // Real check results (reading in check/stats, by ear in check/sound) that changed since this copy's data
+    function ckNew(path) {
+      var cBase = {};
+      arr(s[path] && s[path].words).forEach(function (x) { if (ckOk(x)) cBase[x.it] = x; });
+      return mergeCheck(s[path], lsGet(path)).words.filter(function (x) { return x !== cBase[x.it] && ckWins(x, cBase[x.it]); })
+        .map(function (x) { var o = { it: x.it, a: x.a, s: n(x.s), r: n(x.r) }; if (typeof x.p === 'string') o.p = x.p; return o; });
+    }
+    var check = ckNew('check/stats'), checkSound = ckNew('check/sound');
     var later = lsGet('flash/later');
     var out = { v: 1, app: APP_VERSION, data: seed.generated || '', at: new Date().toISOString(), words: words, days: days, time: time };
     if (later) out.later = arr(later.words);
     if (check.length) out.check = check;
+    if (checkSound.length) out.checkSound = checkSound;
     try { var ep = JSON.parse(localStorage.getItem('ear-pending') || '[]'); if (Array.isArray(ep) && ep.length) out.ear = ep; } catch (e) {}
     var sBase = {}, sBaseDays = {};
     arr(s['sound/stats'] && s['sound/stats'].words).forEach(function (w) { if (w && w.it) sBase[w.it] = n(w.t); });
@@ -2279,7 +2326,8 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
       if (sdDirty) sdPush();
     }, function () { sdRefresh(); });
   }
-  function sdWords() { return ckWords(); }
+  // Words locked in by ear (Real check by ear) leave the Sound cards
+  function sdWords() { return ckWords().filter(function (w) { return !skLocked(w.it); }); }
   // Just the meaning: drop the examples in brackets, like "what, that (che cosa? ...)",
   // but keep short notes like "(for machines)" or "(polite)" (5 words or fewer, no commas or question marks)
   function sdPlain(en) {
@@ -2338,6 +2386,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     $('sd-start').disabled = !c.total || !sdTotal();
     $('sd-note').textContent = !c.total ? 'Loading your words…' : (!window.speechSynthesis ? "This device can't play words aloud here." : '');
     $('sd-undo').disabled = !sdUndo.length;
+    if (typeof skRefresh === 'function') skRefresh();
   }
   function sdFlip(on, instant) {
     var card = $('sd-card');
@@ -2462,6 +2511,275 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     });
   });
 
+
+  // ----- Real check by ear (Sound tab): every word twice, by sound only; saved in check/sound as { it, a, s, r, p }.
+  // Locked in by ear leaves the Sound cards; Almost and Start over go back into them (as Almost or Hard).
+  var sk = {}, skRef = null, skDirty = false, skSaving = false, skTimer = null, skRun = null, skUndoList = [], skFlipped = false;
+  // No wait between the two checks (his choice, Nov 25); first checks for every word still come before any second check
+  var SK_GAP = 0;
+  function skEntry(it) { return sk[it] || { a: '', s: 0, r: 0 }; }
+  function skNorm(x) {
+    if (!x || typeof x.a !== 'string' || /[^01]/.test(x.a)) return null;
+    var o = { a: x.a.slice(0, 2), s: num(x.s), r: num(x.r) };
+    if (typeof x.p === 'string') o.p = x.p;
+    return o;
+  }
+  // A later check round wins, then more answers, then the newer one
+  function skBetter(a, b) {
+    if (!b) return true;
+    if (num(a.r) !== num(b.r)) return num(a.r) > num(b.r);
+    return a.a.length > b.a.length || (a.a.length === b.a.length && a.s > b.s);
+  }
+  function skLocked(it) { var e = sk && sk[it]; return !!(e && e.a === '11'); }
+  function skLocalSave() {
+    try { localStorage.setItem('sk-stats', JSON.stringify(sk)); localStorage.setItem('sk-dirty', skDirty ? '1' : ''); } catch (e) {}
+  }
+  function skPush() {
+    if (!skDirty || !skRef || skSaving) return;
+    skSaving = true;
+    tmo(skRef.get()).then(function (snap) {
+      if (snap.exists) arr((snap.data() || {}).words).forEach(function (x) {
+        var n = skNorm(x); if (n && x.it && skBetter(n, sk[x.it])) sk[x.it] = n;
+      });
+      var list = Object.keys(sk).map(function (k) { var o = { it: k, a: sk[k].a, s: sk[k].s, r: num(sk[k].r) }; if (sk[k].p) o.p = sk[k].p; return o; });
+      return tmo(skRef.set({ words: list, updated: new Date().toISOString() }), 15000);
+    }).then(function () { skSaving = false; skDirty = false; skLocalSave(); }, function () { skSaving = false; });
+  }
+  function skQueueSave() { if (skTimer) clearTimeout(skTimer); skTimer = setTimeout(function () { skTimer = null; skPush(); }, 800); }
+  window.addEventListener('online', function () { skPush(); });
+  function skInit(db) {
+    try {
+      var l = JSON.parse(localStorage.getItem('sk-stats') || 'null');
+      if (l && typeof l === 'object') Object.keys(l).forEach(function (k) { var n = skNorm(l[k]); if (n && skBetter(n, sk[k])) sk[k] = n; });
+      skDirty = skDirty || localStorage.getItem('sk-dirty') === '1';
+    } catch (e) {}
+    if (!db) return;
+    skRef = db.doc('check/sound');
+    tmo(skRef.get()).then(function (snap) {
+      if (snap.exists) {
+        bkSave(db, 'checksound', snap.data());
+        arr((snap.data() || {}).words).forEach(function (x) {
+          var n = skNorm(x); if (!n || !x.it) return;
+          if (skBetter(n, sk[x.it])) sk[x.it] = n; else if (sk[x.it].a !== n.a || num(sk[x.it].r) !== n.r) skDirty = true;
+        });
+      }
+      skLocalSave();
+      sdRefresh();
+      if (skDirty) skPush();
+    }, function () {});
+  }
+  function skWords() {
+    var seen = {}, out = [];
+    fcAllWords().forEach(function (w) { if (w && w.it && !seen[w.it]) { seen[w.it] = 1; out.push(w); } });
+    return out;
+  }
+  function skPools() {
+    var p = { lock: [], close: [], redo: [], onceRight: [], onceMissed: [], none: [], ready: 0, nextAt: 0 };
+    var now = Date.now();
+    skWords().forEach(function (w) {
+      var e = skEntry(w.it);
+      if (e.a.length >= 2) p[e.a === '11' ? 'lock' : (e.a === '00' ? 'redo' : 'close')].push(w);
+      else if (e.a.length === 1) {
+        p[e.a === '1' ? 'onceRight' : 'onceMissed'].push(w);
+        if (now - e.s >= SK_GAP) p.ready++;
+        else if (!p.nextAt || e.s + SK_GAP < p.nextAt) p.nextAt = e.s + SK_GAP;
+      } else p.none.push(w);
+    });
+    return p;
+  }
+  function skQueue() {
+    var now = Date.now(), first = [], second = [];
+    skWords().forEach(function (w) {
+      var e = skEntry(w.it);
+      if (!e.a.length) first.push(w);
+      else if (e.a.length === 1 && now - e.s >= SK_GAP) second.push(w);
+    });
+    second.sort(function (x, y) { return skEntry(x.it).s - skEntry(y.it).s; });
+    return shuffle(first).concat(second);
+  }
+  function skWhen(t) {
+    var m = Math.max(1, Math.round((t - Date.now()) / 60000));
+    return m < 60 ? m + (m === 1 ? ' minute' : ' minutes') : Math.round(m / 60) + (Math.round(m / 60) === 1 ? ' hour' : ' hours');
+  }
+  // The latest check-again round (r = 1 is the second round, and so on) and how it's going
+  function skRoundInfo() {
+    var maxR = 0;
+    Object.keys(sk).forEach(function (k) { if (num(sk[k].r) > maxR) maxR = num(sk[k].r); });
+    if (!maxR) return null;
+    var o = { n: maxR + 1, lock: [], close: [], redo: [], left: 0, total: 0 };
+    skWords().forEach(function (w) {
+      var e = skEntry(w.it);
+      if (num(e.r) !== maxR) return;
+      o.total++;
+      if (e.a.length < 2) o.left++;
+      else o[e.a === '11' ? 'lock' : (e.a === '00' ? 'redo' : 'close')].push(w);
+    });
+    return o;
+  }
+  // Words waiting for another check: Almost or Start over, not in the Later pile
+  function skRedoWords() {
+    return skWords().filter(function (w) { var e = skEntry(w.it); return e.a.length >= 2 && e.a !== '11'; });
+  }
+  function skRefresh() {
+    if (!sk || !$('sk-sec')) return;
+    var p = skPools();
+    var ri = skRoundInfo();
+    $('sk-round').hidden = !ri;
+    if (ri) $('sk-round').textContent = 'This round: ' + ri.lock.length + ' of ' + ri.total + ' locked in' +
+      (ri.close.length ? ', ' + ri.close.length + ' Almost' : '') + (ri.redo.length ? ', ' + ri.redo.length + ' Start over' : '') +
+      (ri.left ? ', ' + ri.left + ' still to finish' : '') + '.';
+    $('sk-n-lock').textContent = p.lock.length;
+    $('sk-n-close').textContent = p.close.length;
+    $('sk-n-redo').textContent = p.redo.length;
+    var once = p.onceRight.length + p.onceMissed.length;
+    var again = p.none.filter(function (w) { return !!skEntry(w.it).p; }).length;
+    $('sk-line').textContent = 'Checked once: ' + once + (once ? ' (' + p.onceRight.length + ' right so far)' : '') + '. Not checked yet: ' + p.none.length + (again ? ' (' + again + ' of them for another try)' : '') + '.';
+    var note = '';
+    if (!skRun) {
+      var avail = p.none.length + p.ready;
+      if (!avail && p.nextAt) note = 'Nothing ready right now. Your next second checks open in ' + skWhen(p.nextAt) + '.';
+      else if (!avail) note = skWords().length ? 'All done! Every word has been checked twice.' : '';
+      else note = avail + (avail === 1 ? ' word is' : ' words are') + ' ready to check' + (p.ready ? ' (' + p.ready + ' of them for the second time)' : '') + '.';
+      $('sk-start').disabled = !avail;
+      var rw = skRedoWords(), redo = rw.length;
+      // Only offer a new round once this round is finished
+      $('sk-again').hidden = !redo || !!(ri && ri.left);
+      $('sk-again').textContent = 'Check my Almost and Start over words again (' + redo + ')';
+      if (redo && !avail) {
+        var kn = rw.filter(function (w) { return sdLevel(w.it) === 'known'; }).length;
+        note = kn === redo
+          ? 'All ' + redo + ' are known by ear in your Sound cards. Ready to check them again!'
+          : kn + ' of ' + redo + ' are known by ear in your Sound cards so far. Check them again when all ' + redo + ' are known.';
+      }
+      $('sk-start').textContent = once || p.lock.length + p.close.length + p.redo.length ? 'Keep checking' : 'Start checking';
+    }
+    $('sk-note').textContent = note;
+    $('sk-setup').hidden = !!skRun;
+    $('sk-active').hidden = !skRun;
+    $('sk-undo').disabled = !skUndoList.length;
+    if ($('sk-lists').open) skLists(p);
+  }
+  function skLists(p) {
+    var body = $('sk-lists-body');
+    clear(body);
+    var ri = skRoundInfo(), groups = [];
+    if (ri) groups.push(['Locked in this round', ri.lock], ['Almost this round', ri.close], ['Start over this round', ri.redo]);
+    groups.concat([['All Locked in', p.lock], ['Almost', p.close], ['Start over', p.redo], ['Checked once, right so far', p.onceRight], ['Checked once, missed so far', p.onceMissed]]).forEach(function (g) {
+      body.appendChild(el('h3', '', g[0] + ' (' + g[1].length + ')'));
+      var ul = el('ul', 'fc-miss-list');
+      g[1].slice().sort(function (x, y) { return x.it.localeCompare(y.it, 'it'); }).forEach(function (w) {
+        var li = el('li'); var i = el('span', 'it', w.it); i.lang = 'it';
+        li.appendChild(i); li.appendChild(el('span', 'en', sdPlain(w.en))); ul.appendChild(li);
+      });
+      if (!g[1].length) ul.appendChild(el('li', '', 'None yet'));
+      body.appendChild(ul);
+    });
+  }
+  $('sk-lists').addEventListener('toggle', function () { if ($('sk-lists').open) skLists(skPools()); });
+  function skFlip(on, instant) {
+    var card = $('sk-card');
+    skFlipped = on;
+    if (instant) card.classList.add('noanim');
+    card.classList.toggle('flipped', on);
+    card.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (instant) { void card.offsetWidth; card.classList.remove('noanim'); }
+  }
+  function skShow() {
+    if (!skRun) { skRefresh(); return; }
+    while (skRun.queue.length) {
+      var e0 = skEntry(skRun.queue[0].it);
+      if (e0.a.length === 0 || (e0.a.length === 1 && Date.now() - e0.s >= SK_GAP)) break;
+      skRun.queue.shift();
+    }
+    if (!skRun.queue.length) { skRun.queue = skQueue(); }
+    if (!skRun.queue.length) { skStop(); return; }
+    var w = skRun.queue[0];
+    $('sk-q2').textContent = w.it;
+    $('sk-a').textContent = sdPlain(w.en);
+    var e = skEntry(w.it);
+    $('sk-tag').textContent = e.a.length ? 'Second check' : 'First check';
+    $('sk-pos').textContent = skRun.done + ' done this time';
+    skFlip(false, true);
+    prSpeak(w.it, 0.85);
+    $('sk-card').setAttribute('aria-label', 'Listen to the word. Tap to check.');
+    sdRefresh();
+  }
+  function skStart() {
+    tmTick('fc');
+    sdSessTick();
+    skRun = { queue: skQueue(), done: 0 };
+    skUndoList = [];
+    skShow();
+    $('sk-card').focus();
+  }
+  function skStop() {
+    tmStop('fc');
+    skRun = null;
+    sdRefresh();
+    skPush();
+    sdPush();
+  }
+  function skAnswer(ok) {
+    tmTick('fc');
+    sdSessTick();
+    if (!skRun || !skRun.queue.length) return;
+    var w = skRun.queue.shift(), it = w.it;
+    var prevSk = sk[it] ? { a: sk[it].a, s: sk[it].s } : null;
+    var prevFc = sd[it] ? JSON.parse(JSON.stringify(sd[it])) : null;
+    var e0 = skEntry(it);
+    // A word already checked twice this round doesn't take a third answer
+    if (e0.a.length >= 2) { skShow(); return; }
+    earNote(it, ok);
+    var a = e0.a + (ok ? '1' : '0');
+    sk[it] = { a: a, s: Date.now(), r: num(e0.r) };
+    if (e0.p) sk[it].p = e0.p;
+    skDirty = true; skLocalSave(); skQueueSave();
+    var d = today();
+    sdDays[d] = (sdDays[d] || 0) + 1;
+    // Almost and Start over go back into the Sound cards (Almost or Hard); Locked in by ear leaves them
+    if (a.length === 2 && a !== '11') {
+      var fe = sdEntry(it);
+      sd[it] = { h: a, t: fe.t + 2, r: fe.r + (a.charAt(0) === '1' ? 1 : 0) + (a.charAt(1) === '1' ? 1 : 0), s: Date.now() };
+    }
+    sdDirty = true; sdLocalSave(); sdQueueSave();
+    skUndoList.push({ w: w, prevSk: prevSk, prevFc: prevFc, day: d });
+    sdSess.cards++;
+    skRun.done++;
+    skShow();
+  }
+  function skUndo() {
+    var u = skUndoList.pop();
+    if (!u || !skRun) return;
+    if (u.prevSk) sk[u.w.it] = u.prevSk; else delete sk[u.w.it];
+    if (u.prevFc) sd[u.w.it] = u.prevFc; else delete sd[u.w.it];
+    if (sdDays[u.day]) sdDays[u.day]--;
+    if (!sdDays[u.day]) delete sdDays[u.day];
+    skDirty = true; skLocalSave(); skQueueSave();
+    sdDirty = true; sdLocalSave(); sdQueueSave();
+    skRun.queue.unshift(u.w);
+    skRun.done = Math.max(0, skRun.done - 1);
+    skShow();
+  }
+  $('sk-start').addEventListener('click', skStart);
+  // New round for every word that isn't locked in yet; the last result is kept in p
+  $('sk-again').addEventListener('click', function () {
+    var now = Date.now(), n = 0;
+    skWords().forEach(function (w) {
+      var e = skEntry(w.it);
+      if (e.a.length >= 2 && e.a !== '11') { sk[w.it] = { a: '', s: now, r: num(e.r) + 1, p: e.a }; n++; }
+    });
+    if (!n) return;
+    skDirty = true; skLocalSave(); skPush();
+    skRefresh();
+  });
+  $('sk-end').addEventListener('click', skStop);
+  $('sk-undo').addEventListener('click', skUndo);
+  $('sk-got').addEventListener('click', function () { skAnswer(true); });
+  $('sk-miss').addEventListener('click', function () { skAnswer(false); });
+  $('sk-card').addEventListener('click', function () { tmTick('fc'); sdSessTick(); if (skRun) skFlip(!skFlipped, false); });
+  $('sk-say').addEventListener('click', function () { if (skRun && skRun.queue[0]) prSpeak(skRun.queue[0].it, 0.85); });
+  $('sk-say-slow').addEventListener('click', function () { if (skRun && skRun.queue[0]) prSpeak(skRun.queue[0].it, 0.55); });
+  setInterval(function () { if (!skRun) skRefresh(); }, 60000);
 
   // ----- Sound morning review: the words heard since the last one (leaving out the last 3 hours), once through by ear
   // Saved in review/sound { days: [{ d, at, n, right }] }
@@ -3021,6 +3339,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
   }
   function fcInit(db) {
     earInit(db);
+    skInit(db);
     sdInit(db);
     ckInit(db);
     rvInit(db);
