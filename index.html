@@ -217,8 +217,8 @@ details.box[open] { padding-bottom: 1.1rem; }
 .topic .done { margin: 0 0 1rem; color: var(--muted); font-size: 0.92rem; }
 
 
-.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; margin-top: 1.5rem; padding: 0.3rem; background: var(--surface); border: 1.5px solid var(--line); border-radius: 999px; }
-.tabs button { font: inherit; font-size: 0.92rem; font-weight: 700; color: var(--muted); background: transparent; border: 0; border-radius: 999px; min-height: 2.8rem; cursor: pointer; }
+.tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.2rem; margin-top: 1.5rem; padding: 0.3rem; background: var(--surface); border: 1.5px solid var(--line); border-radius: 999px; }
+.tabs button { font: inherit; font-size: clamp(0.74rem, 3.3vw, 0.92rem); padding: 0 0.15rem; font-weight: 700; color: var(--muted); background: transparent; border: 0; border-radius: 999px; min-height: 2.8rem; cursor: pointer; }
 .tabs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .fc-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: 0 0 1.25rem; }
 .fc-counts div { background: var(--surface); border-radius: 8px; padding: 0.7rem 0.8rem; }
@@ -362,6 +362,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
       <button type="button" id="tab-progress" aria-pressed="true">Progress</button>
       <button type="button" id="tab-flash" aria-pressed="false">Flashcards</button>
       <button type="button" id="tab-sound" aria-pressed="false">Sound</button>
+      <button type="button" id="tab-say" aria-pressed="false">Say it</button>
       <button type="button" id="tab-practice" aria-pressed="false">Practice</button>
     </nav>
     <div id="view-progress">
@@ -807,6 +808,138 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
       </section>
     </div>
 
+    <div id="view-say" hidden>
+      <section>
+        <h2>Say it</h2>
+        <p class="hint">English to Italian. The card shows the English: say the Italian word out loud, then tap the card to see it and hear it. For verbs, say the plain form (to go: andare). If another Italian word means the same, it counts as right. These scores are separate from your other cards and start from zero. A word is known when 3 of your last 4 tries are right and the last one is right.</p>
+        <p class="fc-today" id="sy-today"></p>
+        <p class="fc-today tm-line" id="sy-time-line"></p>
+        <div id="syrv-box" class="rv-box" hidden>
+          <h3 id="syrv-title">Morning review</h3>
+          <p id="syrv-text"></p>
+          <button type="button" id="syrv-start" class="bigbtn">Start morning review</button>
+        </div>
+        <div class="fc-counts">
+          <div><b id="sy-n-learn">0</b><span>To learn</span></div>
+          <div><b id="sy-n-new">0</b><span>Not tried yet</span></div>
+          <div><b id="sy-n-known">0</b><span>Known</span></div>
+        </div>
+        <div id="sy-setup">
+          <p class="hint">Choose how many words from each level go in a round. Hard means under half right so far. Almost means half or more right, but not known yet. If a level runs short, the round fills up from the others.</p>
+          <div class="mix">
+            <div class="mix-row">
+              <span class="mix-name"><span class="sw l-new"></span><span><span id="sy-lab-new">Not tried yet</span><span class="mix-av" id="sy-av-new"></span></span></span>
+              <span class="stepper" role="group" aria-labelledby="sy-lab-new">
+                <button type="button" data-sylv="new" data-d="-1" aria-label="Fewer not tried yet words">&minus;</button>
+                <output id="sy-m-new" aria-live="polite">0</output>
+                <button type="button" data-sylv="new" data-d="1" aria-label="More not tried yet words">+</button>
+              </span>
+            </div>
+            <div class="mix-row">
+              <span class="mix-name"><span class="sw l-hard"></span><span><span id="sy-lab-hard">Hard</span><span class="mix-av" id="sy-av-hard"></span></span></span>
+              <span class="stepper" role="group" aria-labelledby="sy-lab-hard">
+                <button type="button" data-sylv="hard" data-d="-1" aria-label="Fewer hard words">&minus;</button>
+                <output id="sy-m-hard" aria-live="polite">0</output>
+                <button type="button" data-sylv="hard" data-d="1" aria-label="More hard words">+</button>
+              </span>
+            </div>
+            <div class="mix-row">
+              <span class="mix-name"><span class="sw l-close"></span><span><span id="sy-lab-close">Almost</span><span class="mix-av" id="sy-av-close"></span></span></span>
+              <span class="stepper" role="group" aria-labelledby="sy-lab-close">
+                <button type="button" data-sylv="close" data-d="-1" aria-label="Fewer almost words">&minus;</button>
+                <output id="sy-m-close" aria-live="polite">0</output>
+                <button type="button" data-sylv="close" data-d="1" aria-label="More almost words">+</button>
+              </span>
+            </div>
+            <div class="mix-row">
+              <span class="mix-name"><span class="sw l-known"></span><span><span id="sy-lab-known">Known</span><span class="mix-av" id="sy-av-known"></span></span></span>
+              <span class="stepper" role="group" aria-labelledby="sy-lab-known">
+                <button type="button" data-sylv="known" data-d="-1" aria-label="Fewer known words">&minus;</button>
+                <output id="sy-m-known" aria-live="polite">0</output>
+                <button type="button" data-sylv="known" data-d="1" aria-label="More known words">+</button>
+              </span>
+            </div>
+          </div>
+          <p class="mix-total" id="sy-total"></p>
+          <button type="button" id="sy-start" class="bigbtn">Start round</button>
+          <p class="hint" id="sy-note"></p>
+        </div>
+        <div id="sy-active" hidden>
+          <p class="sort-meta"><span id="sy-tag"></span><span id="sy-pos"></span></p>
+          <button type="button" id="sy-card" class="card" aria-pressed="false">
+            <span class="card-inner">
+              <span class="face front"><span class="c-tip">Say it in Italian</span><span class="fc-big-en" id="sy-q"></span><span class="c-tip">Then tap to check</span></span>
+              <span class="face back"><span class="sd-it" id="sy-it" lang="it"></span><span class="sd-en" id="sy-en"></span></span>
+            </span>
+          </button>
+          <div class="pr-play fc-play" id="sy-play" hidden>
+            <button type="button" id="sy-say" class="textbtn">Play again</button>
+            <button type="button" id="sy-say-slow" class="textbtn">Play slowly</button>
+          </div>
+          <div class="fbtns">
+            <button type="button" class="fbtn f-got" id="sy-got">Got it</button>
+            <button type="button" class="fbtn f-miss" id="sy-miss">Missed</button>
+          </div>
+          <div class="sort-tools">
+            <button type="button" id="sy-undo" class="textbtn">Undo last answer</button>
+            <button type="button" id="sy-end" class="textbtn">End round</button>
+          </div>
+        </div>
+        <div id="sy-result" class="fc-done" hidden>
+          <p id="sy-result-text"></p>
+          <ul id="sy-missed" class="fc-miss-list"></ul>
+          <div class="fc-row">
+            <button type="button" id="sy-again" class="bigbtn">New round</button>
+            <button type="button" id="sy-repeat" class="textbtn" style="margin:0">Repeat this round</button>
+            <button type="button" id="sy-setup-btn" class="textbtn" style="margin:0">Change settings</button>
+          </div>
+        </div>
+        <p id="sy-save" class="hint" role="status"></p>
+      </section>
+
+      <section id="syk-sec" aria-labelledby="syk-h">
+        <h2 id="syk-h">Real check: saying</h2>
+        <p class="hint">Find out which words you can really say. The card shows the English, you say the Italian, then tap to check. Every word comes up twice: first you go through all of them once, then each one again. Right both times: <b>Locked in</b>. These words leave your Say it cards and stay locked in. Right once: <b>Almost</b>. Missed both times: <b>Start over</b>. Almost and Start over words go back into your Say it cards to practice (as Almost or Hard). Then check them again, until every word is locked in. Stop whenever you want and pick up where you left off.</p>
+        <div class="fc-counts ck-counts">
+          <div class="ck-lock"><b id="syk-n-lock">0</b><span>Locked in</span></div>
+          <div><b id="syk-n-close">0</b><span>Almost</span></div>
+          <div class="ck-redo"><b id="syk-n-redo">0</b><span>Start over</span></div>
+        </div>
+        <p class="ck-line" id="syk-line"></p>
+        <p class="fc-today" id="syk-round" hidden style="margin:-0.4rem 0 1rem"></p>
+        <div id="syk-setup">
+          <button type="button" id="syk-start" class="bigbtn">Start checking</button>
+          <p class="hint" id="syk-note"></p>
+          <button type="button" id="syk-again" class="textbtn" hidden></button>
+        </div>
+        <div id="syk-active" hidden>
+          <p class="sort-meta"><span id="syk-tag"></span><span id="syk-pos"></span></p>
+          <button type="button" id="syk-card" class="card" aria-pressed="false">
+            <span class="card-inner">
+              <span class="face front"><span class="c-tip">Say it in Italian</span><span class="fc-big-en" id="syk-q"></span><span class="c-tip">Then tap to check</span></span>
+              <span class="face back"><span class="sd-it" id="syk-q2" lang="it"></span><span class="sd-en" id="syk-a"></span></span>
+            </span>
+          </button>
+          <div class="pr-play fc-play" id="syk-play" hidden>
+            <button type="button" id="syk-say" class="textbtn">Play again</button>
+            <button type="button" id="syk-say-slow" class="textbtn">Play slowly</button>
+          </div>
+          <div class="fbtns">
+            <button type="button" class="fbtn f-got" id="syk-got">Got it</button>
+            <button type="button" class="fbtn f-miss" id="syk-miss">Missed</button>
+          </div>
+          <div class="sort-tools">
+            <button type="button" id="syk-undo" class="textbtn">Undo last answer</button>
+            <button type="button" id="syk-end" class="textbtn">Stop for now</button>
+          </div>
+        </div>
+        <details class="box ck-lists" id="syk-lists">
+          <summary>See the words in each pool</summary>
+          <div id="syk-lists-body"></div>
+        </details>
+      </section>
+    </div>
+
     <div id="view-practice" hidden>
       <section>
         <h2>Practice in sentences</h2>
@@ -932,7 +1065,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
 <script>
 // Offline home-screen version: a local stand-in for Claude's database, seeded from data.json
 (function () {
-  var APP_VERSION = '202612010125';
+  var APP_VERSION = '202612100838';
   try { var t0 = localStorage.getItem('tab'); if (!t0 || t0 === 'practice') localStorage.setItem('tab', 'flash'); } catch (e) {}
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   function lsGet(k) { try { return JSON.parse(localStorage.getItem('odb:' + k) || 'null'); } catch (e) { return null; } }
@@ -985,13 +1118,13 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
   }
   function view(seed, path) {
     var s = (seed.docs || {})[path], l = lsGet(path);
-    if (path === 'flash/stats' || path === 'sound/stats') return mergeStats(s, l);
+    if (path === 'flash/stats' || path === 'sound/stats' || path === 'say/stats') return mergeStats(s, l);
     if (path === 'time/stats') return mergeTime(s, l);
     // The newer Later pile wins (Claude may have changed it in your account)
     if (path === 'flash/later') return (l && s && String(s.updated || '') > String(l.updated || '')) ? s : (l || s);
     if (path === 'practice/stats') return l || s;
-    if (path === 'check/stats' || path === 'check/sound') return mergeCheck(s, l);
-    if (path === 'review/stats' || path === 'review/sound') return mergeReview(s, l);
+    if (path === 'check/stats' || path === 'check/sound' || path === 'check/say') return mergeCheck(s, l);
+    if (path === 'review/stats' || path === 'review/sound' || path === 'review/say') return mergeReview(s, l);
     return s;
   }
   function snap(v) { return { exists: !!v, data: function () { return v; } }; }
@@ -1039,19 +1172,26 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
       return mergeCheck(s[path], lsGet(path)).words.filter(function (x) { return x !== cBase[x.it] && ckWins(x, cBase[x.it]); })
         .map(function (x) { var o = { it: x.it, a: x.a, s: n(x.s), r: n(x.r) }; if (typeof x.p === 'string') o.p = x.p; return o; });
     }
-    var check = ckNew('check/stats'), checkSound = ckNew('check/sound');
+    var check = ckNew('check/stats'), checkSound = ckNew('check/sound'), checkSay = ckNew('check/say');
     var later = lsGet('flash/later');
     var out = { v: 1, app: APP_VERSION, data: seed.generated || '', at: new Date().toISOString(), words: words, days: days, time: time };
     if (later) out.later = arr(later.words);
     if (check.length) out.check = check;
     if (checkSound.length) out.checkSound = checkSound;
+    if (checkSay.length) out.checkSay = checkSay;
     try { var ep = JSON.parse(localStorage.getItem('ear-pending') || '[]'); if (Array.isArray(ep) && ep.length) out.ear = ep; } catch (e) {}
-    var sBase = {}, sBaseDays = {};
-    arr(s['sound/stats'] && s['sound/stats'].words).forEach(function (w) { if (w && w.it) sBase[w.it] = n(w.t); });
-    arr(s['sound/stats'] && s['sound/stats'].days).forEach(function (d) { if (d && d.d) sBaseDays[d.d] = n(d.n); });
-    var snd = mergeStats(s['sound/stats'], lsGet('sound/stats'));
-    var sWords = snd.words.filter(function (w) { return n(w.t) > (sBase[w.it] || 0); }).map(function (w) { return { it: w.it, h: w.h, t: w.t, r: w.r, s: w.s || 0 }; });
-    if (sWords.length) out.sound = { words: sWords, days: snd.days.filter(function (d) { return d.n > (sBaseDays[d.d] || 0); }) };
+    // Sound cards (sound/stats) and Say it cards (say/stats): words and day counts that changed
+    function statsNew(path) {
+      var sBase = {}, sBaseDays = {};
+      arr(s[path] && s[path].words).forEach(function (w) { if (w && w.it) sBase[w.it] = n(w.t); });
+      arr(s[path] && s[path].days).forEach(function (d) { if (d && d.d) sBaseDays[d.d] = n(d.n); });
+      var st2 = mergeStats(s[path], lsGet(path));
+      var ws = st2.words.filter(function (w) { return n(w.t) > (sBase[w.it] || 0); }).map(function (w) { return { it: w.it, h: w.h, t: w.t, r: w.r, s: w.s || 0 }; });
+      return ws.length ? { words: ws, days: st2.days.filter(function (d) { return d.n > (sBaseDays[d.d] || 0); }) } : null;
+    }
+    var sound = statsNew('sound/stats'), say = statsNew('say/stats');
+    if (sound) out.sound = sound;
+    if (say) out.say = say;
     var rBase = {};
     arr(s['review/stats'] && s['review/stats'].days).forEach(function (x) { if (x && x.d) rBase[x.d] = n(x.at); });
     var review = mergeReview(s['review/stats'], lsGet('review/stats')).days.filter(function (x) { return n(x.at) > (rBase[x.d] || 0); });
@@ -1060,14 +1200,18 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     arr(s['review/sound'] && s['review/sound'].days).forEach(function (x) { if (x && x.d) rsBase[x.d] = n(x.at); });
     var rsound = mergeReview(s['review/sound'], lsGet('review/sound')).days.filter(function (x) { return n(x.at) > (rsBase[x.d] || 0); });
     if (rsound.length) out.reviewSound = rsound;
+    var rsyBase = {};
+    arr(s['review/say'] && s['review/say'].days).forEach(function (x) { if (x && x.d) rsyBase[x.d] = n(x.at); });
+    var rsay = mergeReview(s['review/say'], lsGet('review/say')).days.filter(function (x) { return n(x.at) > (rsyBase[x.d] || 0); });
+    if (rsay.length) out.reviewSay = rsay;
     return out;
   }
   function mins(r) { return Math.round(r.time.reduce(function (a, d) { return a + d.u; }, 0) / 60); }
 
   document.addEventListener('DOMContentLoaded', function () {
-    // The same results box on the Flashcards and the Sound tab
+    // The same results box on the Flashcards, Sound and Say it tabs
     var boxes = [];
-    ['fc-save', 'sd-save'].forEach(function (id) {
+    ['fc-save', 'sd-save', 'sy-save'].forEach(function (id) {
       var anchor = document.getElementById(id);
       if (!anchor) return;
       var box = document.createElement('div');
@@ -1084,8 +1228,8 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     function refresh() {
       seedP.then(function (seed) {
         var r = results(seed);
-        var msg = (r.words.length || r.check || r.review || r.sound || r.ear)
-          ? (r.sound ? r.sound.words.length + ' sound words, ' : '') + r.words.length + ' flashcard words' + (r.check ? ', ' + r.check.length + ' word checks' : '') + ' and ' + mins(r) + ' minutes not sent to Claude yet. When you are back online, tap Copy and paste it in your Learning Italian chat.'
+        var msg = (r.words.length || r.check || r.checkSound || r.checkSay || r.review || r.reviewSound || r.reviewSay || r.sound || r.say || r.ear)
+          ? (r.say ? r.say.words.length + ' Say it words, ' : '') + (r.sound ? r.sound.words.length + ' sound words, ' : '') + r.words.length + ' flashcard words' + (r.check ? ', ' + r.check.length + ' word checks' : '') + ' and ' + mins(r) + ' minutes not sent to Claude yet. When you are back online, tap Copy and paste it in your Learning Italian chat.'
           : 'Nothing new to send. Works with no internet once added to your Home Screen.';
         boxes.forEach(function (bx) { bx.querySelector('.off-sum').textContent = msg; });
       });
@@ -1645,24 +1789,26 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
 
   // ----- Tabs
   function showTab(name) {
-    ['progress', 'flash', 'sound', 'practice'].forEach(function (k) {
+    ['progress', 'flash', 'sound', 'say', 'practice'].forEach(function (k) {
       $('view-' + k).hidden = k !== name;
       $('tab-' + k).setAttribute('aria-pressed', k === name ? 'true' : 'false');
     });
     try { localStorage.setItem('tab', name); } catch (e) {}
     if (name === 'practice' && typeof prRefresh === 'function') prRefresh();
     if (name === 'sound' && typeof sdRefresh === 'function') sdRefresh();
+    if (name === 'say' && typeof syRefresh === 'function') syRefresh();
   }
   $('tab-progress').addEventListener('click', function () { showTab('progress'); });
   $('tab-flash').addEventListener('click', function () { showTab('flash'); });
   $('tab-practice').addEventListener('click', function () { showTab('practice'); });
   $('tab-sound').addEventListener('click', function () { showTab('sound'); });
+  $('tab-say').addEventListener('click', function () { showTab('say'); });
   (function () {
     var t = null;
     if (location.hash === '#flashcards') t = 'flash';
     if (location.hash === '#practice') t = 'practice';
     if (!t) { try { t = localStorage.getItem('tab'); } catch (e) {} }
-    showTab(t === 'flash' || t === 'practice' || t === 'sound' ? t : 'progress');
+    showTab(t === 'flash' || t === 'practice' || t === 'sound' || t === 'say' ? t : 'progress');
   })();
 
   // ----- Flashcards: own score bank in flash/stats, copy kept on this phone
@@ -1889,6 +2035,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
   function fcRefresh() {
     ckRefresh();
     sdRefresh();
+    if (typeof syRefresh === 'function') syRefresh();
     var c = fcCounts();
     var scoreWords = fcAllWords(), inScores = {};
     scoreWords.forEach(function (w) { inScores[w.it] = 1; });
@@ -2871,6 +3018,628 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     if (list.length) sdStart(false, shuffle(list));
   });
 
+  // ----- Say it cards (Dec 10): English to Italian, he says the word out loud, then flips to hear and see it.
+  // Own scores in say/stats { words: [{ it, h, t, r, s }], days: [{ d, n }] }; same rules as the Sound cards; not counted on the word chart (that one is for understanding)
+  var sy = {}, syDays = {}, syRef = null, syDirty = false, sySaving = false, syTimer = null, syRound = null, syUndo = [], syFlipped = false;
+  var syMix = { 'new': 6, hard: 3, close: 2, known: 1 };
+  try {
+    var sm0 = JSON.parse(localStorage.getItem('sy-mix') || 'null');
+    if (sm0) ['new', 'hard', 'close', 'known'].forEach(function (k) { var v = parseInt(sm0[k], 10); if (v >= 0 && v <= 50) syMix[k] = v; });
+  } catch (e) {}
+  function syTotal() { return syMix['new'] + syMix.hard + syMix.close + syMix.known; }
+  function syEntry(it) { return sy[it] || { h: '', t: 0, r: 0, s: 0 }; }
+  // This session: active time (gaps over 2 minutes don't count) and cards; a 30-minute break starts a new session
+  var sySess = { secs: 0, cards: 0, last: 0 };
+  function sySessTick() {
+    var now = Date.now();
+    if (sySess.last && now - sySess.last > 30 * 60000) sySess = { secs: 0, cards: 0, last: 0 };
+    if (sySess.last && now - sySess.last <= 120000) sySess.secs += (now - sySess.last) / 1000;
+    sySess.last = now;
+  }
+  function syNorm(x) {
+    if (!x || typeof x.h !== 'string' || /[^01]/.test(x.h)) return null;
+    return { h: x.h.slice(-20), t: num(x.t), r: num(x.r), s: num(x.s) };
+  }
+  function syLevel(it) {
+    var h = syEntry(it).h;
+    if (!h) return 'new';
+    // Known = 3 of the last 4 tries right, and the last one right (same as the Sound cards)
+    var last = h.slice(-4), right = 0;
+    for (var i = 0; i < last.length; i++) if (last.charAt(i) === '1') right++;
+    if (right >= 3 && h.slice(-1) === '1') return 'known';
+    return right / last.length < 0.5 ? 'hard' : 'close';
+  }
+  function syLocalSave() {
+    try {
+      localStorage.setItem('sy-stats', JSON.stringify(sy));
+      localStorage.setItem('sy-days', JSON.stringify(syDays));
+      localStorage.setItem('sy-dirty', syDirty ? '1' : '');
+    } catch (e) {}
+  }
+  function syMergeRemote(data) {
+    arr(data && data.words).forEach(function (x) {
+      var n = syNorm(x); if (!n || !x.it) return;
+      if (!sy[x.it] || n.t > sy[x.it].t) sy[x.it] = n;
+    });
+    arr(data && data.days).forEach(function (x) { if (x && x.d) syDays[x.d] = Math.max(syDays[x.d] || 0, num(x.n)); });
+  }
+  function syPush() {
+    if (!syDirty || !syRef || sySaving) return;
+    sySaving = true;
+    tmo(syRef.get()).then(function (snap) {
+      if (snap.exists) syMergeRemote(snap.data() || {});
+      var words = Object.keys(sy).map(function (k) { var e = sy[k]; return { it: k, h: e.h, t: e.t, r: e.r, s: e.s }; });
+      var days = Object.keys(syDays).sort().map(function (k) { return { d: k, n: syDays[k] }; });
+      return tmo(syRef.set({ words: words, days: days, updated: new Date().toISOString() }), 15000);
+    }).then(function () { sySaving = false; syDirty = false; syLocalSave(); $('sy-save').textContent = ''; },
+      function () { sySaving = false; $('sy-save').textContent = 'Saved on this phone. It goes to your account when you are back online.'; });
+  }
+  function syQueueSave() { if (syTimer) clearTimeout(syTimer); syTimer = setTimeout(function () { syTimer = null; syPush(); }, 800); }
+  window.addEventListener('online', function () { syPush(); });
+  setInterval(function () { if (navigator.onLine !== false) syPush(); }, 60000);
+  function syInit(db) {
+    try {
+      var l = JSON.parse(localStorage.getItem('sy-stats') || 'null');
+      if (l && typeof l === 'object') Object.keys(l).forEach(function (k) { var n = syNorm(l[k]); if (n && (!sy[k] || n.t > sy[k].t)) sy[k] = n; });
+      var dl = JSON.parse(localStorage.getItem('sy-days') || 'null');
+      if (dl && typeof dl === 'object') Object.keys(dl).forEach(function (k) { syDays[k] = Math.max(syDays[k] || 0, num(dl[k])); });
+      syDirty = syDirty || localStorage.getItem('sy-dirty') === '1';
+    } catch (e) {}
+    syRvInit(db);
+    if (!db) { syRefresh(); return; }
+    syRef = db.doc('say/stats');
+    tmo(syRef.get()).then(function (snap) {
+      if (snap.exists) { bkSave(db, 'say', snap.data()); syMergeRemote(snap.data() || {}); }
+      syLocalSave(); syRefresh();
+      if (syDirty) syPush();
+    }, function () { syRefresh(); });
+  }
+  // Words locked in by saying them (Real check: saying) leave the Say it cards
+  function syWords() { return ckWords().filter(function (w) { return !sykLocked(w.it); }); }
+  // Just the meaning: drop the examples in brackets, like "what, that (che cosa? ...)",
+  // but keep short notes like "(for machines)" or "(polite)" (5 words or fewer, no commas or question marks)
+  function sdPlain(en) {
+    var t = String(en || ''), prev;
+    do {
+      prev = t;
+      t = t.replace(/\s*\(([^()]*)\)/g, function (m, inner) {
+        return (/[,?\/:;]/.test(inner) || inner.trim().split(/\s+/).length > 5) ? '' : m;
+      });
+    } while (t !== prev);
+    return t.replace(/\s+/g, ' ').trim();
+  }
+  function syBuild() {
+    var lv = { hard: [], close: [], 'new': [], known: [] };
+    syWords().forEach(function (w) { lv[syLevel(w.it)].push(w); });
+    lv.hard = shuffle(lv.hard); lv.close = shuffle(lv.close); lv['new'] = shuffle(lv['new']);
+    lv.known.sort(function (a, b) { return syEntry(a.it).s - syEntry(b.it).s; });
+    var total = syTotal(), out = [], used = {};
+    function take(k, n) { lv[k].forEach(function (w) { if (n > 0 && !used[w.it]) { used[w.it] = 1; out.push(w); n--; } }); }
+    ['hard', 'close', 'new', 'known'].forEach(function (k) { take(k, syMix[k]); });
+    // Top up from the learning levels first, then known words
+    ['hard', 'close', 'new', 'known'].forEach(function (k) { take(k, total - out.length); });
+    return shuffle(out);
+  }
+  function syCounts() {
+    var c = { learn: 0, 'new': 0, known: 0, total: 0 };
+    syWords().forEach(function (w) { var l = syLevel(w.it); c.total++; if (l === 'known') c.known++; else { c.learn++; if (l === 'new') c['new']++; } });
+    return c;
+  }
+  function syRefresh() {
+    if (!sy || !$('view-say')) return;
+    var c = syCounts();
+    $('sy-n-learn').textContent = c.learn;
+    $('sy-n-new').textContent = c['new'];
+    $('sy-n-known').textContent = c.known;
+    var av = { 'new': 0, hard: 0, close: 0, known: 0 };
+    syWords().forEach(function (w) { av[syLevel(w.it)]++; });
+    ['new', 'hard', 'close', 'known'].forEach(function (k) {
+      $('sy-m-' + k).textContent = syMix[k];
+      $('sy-av-' + k).textContent = av[k] + (k === 'known' ? ' known' : ' waiting');
+    });
+    $('sy-total').textContent = syTotal() + ' cards per round';
+    var dn = syDays[today()] || 0;
+    var t = $('sy-today'); clear(t);
+    t.appendChild(document.createTextNode('Today: ' + dn + (dn === 1 ? ' card said' : ' cards said')));
+    if (sySess.cards) {
+      var m = Math.floor(sySess.secs / 60), sec = Math.floor(sySess.secs % 60);
+      var tx = m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m + 'm ' + ('0' + sec).slice(-2) + 's';
+      t.appendChild(el('span', '', 'This session: ' + tx + '  ·  ' + sySess.cards + (sySess.cards === 1 ? ' card' : ' cards')));
+    }
+    var inRound = !!(syRound && !syRound.done);
+    syRvRefresh(inRound);
+    $('sy-setup').hidden = inRound || !!(syRound && syRound.done);
+    $('sy-active').hidden = !inRound;
+    $('sy-result').hidden = !(syRound && syRound.done);
+    $('sy-start').disabled = !c.total || !syTotal();
+    $('sy-note').textContent = !c.total ? 'Loading your words…' : (!window.speechSynthesis ? "This device can't play words aloud here." : '');
+    $('sy-undo').disabled = !syUndo.length;
+    if (typeof sykRefresh === 'function') sykRefresh();
+  }
+  function syFlip(on, instant) {
+    var card = $('sy-card');
+    syFlipped = on;
+    if (instant) card.classList.add('noanim');
+    card.classList.toggle('flipped', on);
+    card.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (instant) { void card.offsetWidth; card.classList.remove('noanim'); }
+    $('sy-play').hidden = !on;
+    if (on && !instant && syRound && syRound.queue[0]) prSpeak(syRound.queue[0].it, 0.85);
+  }
+  function syShow() {
+    if (!syRound || syRound.done) { syRefresh(); return; }
+    var w = syRound.queue[0];
+    $('sy-q').textContent = sdPlain(w.en);
+    $('sy-it').textContent = w.it;
+    $('sy-en').textContent = sdPlain(w.en);
+    var again = !!syRound.seen[w.it];
+    $('sy-tag').textContent = '';
+    if (again) $('sy-tag').appendChild(el('span', 'fc-tag', 'Again'));
+    var done = Object.keys(syRound.seen).length;
+    $('sy-pos').textContent = (again ? done : done + 1) + ' of ' + syRound.total;
+    syFlip(false, true);
+    $('sy-card').setAttribute('aria-label', sdPlain(w.en) + '. Say it in Italian, then tap to check.');
+    syRefresh();
+  }
+  function syStart(repeat, custom) {
+    var morning = !!custom || !!(repeat && syRound && syRound.morning);
+    var words = custom ? custom : (repeat && syRound ? shuffle(syRound.words.slice()) : syBuild());
+    if (!words.length) return;
+    var before = {};
+    words.forEach(function (w) { before[w.it] = syLevel(w.it) === 'known'; });
+    syRound = { queue: words.slice(), words: words.slice(), seen: {}, first: {}, total: words.length, before: before, done: false, morning: morning };
+    syUndo = [];
+    tmTick('fc');
+    sySessTick();
+    syShow();
+    $('sy-card').focus();
+  }
+  function syRecord(it, ok) {
+    var e = syEntry(it);
+    sy[it] = { h: (e.h + (ok ? '1' : '0')).slice(-20), t: e.t + 1, r: e.r + (ok ? 1 : 0), s: Date.now() };
+    var d = today();
+    syDays[d] = (syDays[d] || 0) + 1;
+    syDirty = true; syLocalSave(); syQueueSave();
+  }
+  function syAnswer(ok) {
+    tmTick('fc');
+    sySessTick();
+    if (!syRound || syRound.done) return;
+    var w = syRound.queue.shift(), it = w.it, first = !syRound.seen[it], pos = -1;
+    var prev = sy[it] ? JSON.parse(JSON.stringify(sy[it])) : null;
+    if (first) { syRound.seen[it] = 1; syRound.first[it] = ok; syRecord(it, ok); }
+    sySess.cards++;
+    if (!ok) {
+      // A missed word comes back a few cards later, at a random spot
+      var len = syRound.queue.length, min = Math.min(3, len);
+      pos = min + Math.floor(Math.random() * (len - min + 1));
+      syRound.queue.splice(pos, 0, w);
+    }
+    syUndo.push({ w: w, ok: ok, first: first, prev: prev, day: today(), pos: pos });
+    if (!syRound.queue.length) syFinish(); else syShow();
+  }
+  function syUndoLast() {
+    var u = syUndo.pop();
+    if (!u || !syRound) return;
+    if (u.pos >= 0) syRound.queue.splice(u.pos, 1);
+    syRound.queue.unshift(u.w);
+    if (u.first) {
+      delete syRound.seen[u.w.it]; delete syRound.first[u.w.it];
+      if (u.prev) sy[u.w.it] = u.prev; else delete sy[u.w.it];
+      if (syDays[u.day]) syDays[u.day]--;
+      if (!syDays[u.day]) delete syDays[u.day];
+      syDirty = true; syLocalSave(); syQueueSave();
+    }
+    syRound.done = false;
+    syShow();
+  }
+  function syFinish() {
+    tmStop('fc');
+    syRound.done = true;
+    var keys = Object.keys(syRound.first);
+    var right = keys.filter(function (k) { return syRound.first[k]; }).length;
+    var newKnown = keys.filter(function (k) { return !syRound.before[k] && syLevel(k) === 'known'; }).length;
+    var msg = right + ' of ' + keys.length + ' right the first time.';
+    if (syRound.morning && !syRv.days[today()]) {
+      syRv.days[today()] = { d: today(), at: Date.now(), n: keys.length, right: right };
+      syRvDirty = true; syRvSave(); syRvPush();
+      msg = 'Morning review done! ' + msg;
+    }
+    if (newKnown) msg += ' ' + newKnown + (newKnown === 1 ? ' word is' : ' words are') + ' now known.';
+    $('sy-result-text').textContent = msg;
+    var ul = $('sy-missed'); clear(ul);
+    syRound.words.filter(function (w) { return syRound.first[w.it] === false; }).forEach(function (w) {
+      var li = el('li'); var i = el('span', 'it', w.it); i.lang = 'it';
+      li.appendChild(i); li.appendChild(el('span', 'en', sdPlain(w.en))); ul.appendChild(li);
+    });
+    ul.hidden = !ul.children.length;
+    syRefresh();
+    syPush();
+  }
+  function syEnd() {
+    if (!syRound) return;
+    if (Object.keys(syRound.first).length) syFinish(); else { syRound = null; syRefresh(); }
+  }
+  $('sy-start').addEventListener('click', function () { syStart(false); });
+  $('sy-again').addEventListener('click', function () { syStart(false); });
+  $('sy-repeat').addEventListener('click', function () { syStart(true); });
+  $('sy-setup-btn').addEventListener('click', function () { syRound = null; syUndo = []; syRefresh(); $('sy-setup').scrollIntoView({ block: 'start' }); });
+  $('sy-got').addEventListener('click', function () { syAnswer(true); });
+  $('sy-miss').addEventListener('click', function () { syAnswer(false); });
+  $('sy-undo').addEventListener('click', syUndoLast);
+  $('sy-end').addEventListener('click', syEnd);
+  $('sy-card').addEventListener('click', function () { tmTick('fc'); sySessTick(); if (syRound && !syRound.done) syFlip(!syFlipped, false); });
+  $('sy-say').addEventListener('click', function () { tmTick('fc'); if (syRound && syRound.queue[0]) prSpeak(syRound.queue[0].it, 0.85); });
+  $('sy-say-slow').addEventListener('click', function () { tmTick('fc'); if (syRound && syRound.queue[0]) prSpeak(syRound.queue[0].it, 0.55); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-sylv]'), function (b) {
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-sylv');
+      syMix[k] = Math.max(0, Math.min(50, syMix[k] + parseInt(b.getAttribute('data-d'), 10)));
+      try { localStorage.setItem('sy-mix', JSON.stringify(syMix)); } catch (e) {}
+      syRefresh();
+    });
+  });
+
+  // ----- Real check: saying (Say it tab): every word twice, English to Italian out loud; saved in check/say as { it, a, s, r, p }.
+  // Locked in leaves the Say it cards; Almost and Start over go back into them (as Almost or Hard).
+  var syk = {}, sykRef = null, sykDirty = false, sykSaving = false, sykTimer = null, sykRun = null, sykUndoList = [], sykFlipped = false;
+  // No wait between the two checks (his choice, Nov 25); first checks for every word still come before any second check
+  var SYK_GAP = 0;
+  function sykEntry(it) { return syk[it] || { a: '', s: 0, r: 0 }; }
+  function sykNorm(x) {
+    if (!x || typeof x.a !== 'string' || /[^01]/.test(x.a)) return null;
+    var o = { a: x.a.slice(0, 2), s: num(x.s), r: num(x.r) };
+    if (typeof x.p === 'string') o.p = x.p;
+    return o;
+  }
+  // A later check round wins, then more answers, then the newer one
+  function sykBetter(a, b) {
+    if (!b) return true;
+    if (num(a.r) !== num(b.r)) return num(a.r) > num(b.r);
+    return a.a.length > b.a.length || (a.a.length === b.a.length && a.s > b.s);
+  }
+  function sykLocked(it) { var e = syk && syk[it]; return !!(e && e.a === '11'); }
+  function sykLocalSave() {
+    try { localStorage.setItem('syk-stats', JSON.stringify(syk)); localStorage.setItem('syk-dirty', sykDirty ? '1' : ''); } catch (e) {}
+  }
+  function sykPush() {
+    if (!sykDirty || !sykRef || sykSaving) return;
+    sykSaving = true;
+    tmo(sykRef.get()).then(function (snap) {
+      if (snap.exists) arr((snap.data() || {}).words).forEach(function (x) {
+        var n = sykNorm(x); if (n && x.it && sykBetter(n, syk[x.it])) syk[x.it] = n;
+      });
+      var list = Object.keys(syk).map(function (k) { var o = { it: k, a: syk[k].a, s: syk[k].s, r: num(syk[k].r) }; if (syk[k].p) o.p = syk[k].p; return o; });
+      return tmo(sykRef.set({ words: list, updated: new Date().toISOString() }), 15000);
+    }).then(function () { sykSaving = false; sykDirty = false; sykLocalSave(); }, function () { sykSaving = false; });
+  }
+  function sykQueueSave() { if (sykTimer) clearTimeout(sykTimer); sykTimer = setTimeout(function () { sykTimer = null; sykPush(); }, 800); }
+  window.addEventListener('online', function () { sykPush(); });
+  function sykInit(db) {
+    try {
+      var l = JSON.parse(localStorage.getItem('syk-stats') || 'null');
+      if (l && typeof l === 'object') Object.keys(l).forEach(function (k) { var n = sykNorm(l[k]); if (n && sykBetter(n, syk[k])) syk[k] = n; });
+      sykDirty = sykDirty || localStorage.getItem('syk-dirty') === '1';
+    } catch (e) {}
+    if (!db) return;
+    sykRef = db.doc('check/say');
+    tmo(sykRef.get()).then(function (snap) {
+      if (snap.exists) {
+        bkSave(db, 'checksay', snap.data());
+        arr((snap.data() || {}).words).forEach(function (x) {
+          var n = sykNorm(x); if (!n || !x.it) return;
+          if (sykBetter(n, syk[x.it])) syk[x.it] = n; else if (syk[x.it].a !== n.a || num(syk[x.it].r) !== n.r) sykDirty = true;
+        });
+      }
+      sykLocalSave();
+      syRefresh();
+      if (sykDirty) sykPush();
+    }, function () {});
+  }
+  function sykWords() {
+    var seen = {}, out = [];
+    fcAllWords().forEach(function (w) { if (w && w.it && !seen[w.it]) { seen[w.it] = 1; out.push(w); } });
+    return out;
+  }
+  function sykPools() {
+    var p = { lock: [], close: [], redo: [], onceRight: [], onceMissed: [], none: [], ready: 0, nextAt: 0 };
+    var now = Date.now();
+    sykWords().forEach(function (w) {
+      var e = sykEntry(w.it);
+      if (e.a.length >= 2) p[e.a === '11' ? 'lock' : (e.a === '00' ? 'redo' : 'close')].push(w);
+      else if (e.a.length === 1) {
+        p[e.a === '1' ? 'onceRight' : 'onceMissed'].push(w);
+        if (now - e.s >= SYK_GAP) p.ready++;
+        else if (!p.nextAt || e.s + SYK_GAP < p.nextAt) p.nextAt = e.s + SYK_GAP;
+      } else p.none.push(w);
+    });
+    return p;
+  }
+  function sykQueue() {
+    var now = Date.now(), first = [], second = [];
+    sykWords().forEach(function (w) {
+      var e = sykEntry(w.it);
+      if (!e.a.length) first.push(w);
+      else if (e.a.length === 1 && now - e.s >= SYK_GAP) second.push(w);
+    });
+    second.sort(function (x, y) { return sykEntry(x.it).s - sykEntry(y.it).s; });
+    return shuffle(first).concat(second);
+  }
+  function sykWhen(t) {
+    var m = Math.max(1, Math.round((t - Date.now()) / 60000));
+    return m < 60 ? m + (m === 1 ? ' minute' : ' minutes') : Math.round(m / 60) + (Math.round(m / 60) === 1 ? ' hour' : ' hours');
+  }
+  // The latest check-again round (r = 1 is the second round, and so on) and how it's going
+  function sykRoundInfo() {
+    var maxR = 0;
+    Object.keys(syk).forEach(function (k) { if (num(syk[k].r) > maxR) maxR = num(syk[k].r); });
+    if (!maxR) return null;
+    var o = { n: maxR + 1, lock: [], close: [], redo: [], left: 0, total: 0 };
+    sykWords().forEach(function (w) {
+      var e = sykEntry(w.it);
+      if (num(e.r) !== maxR) return;
+      o.total++;
+      if (e.a.length < 2) o.left++;
+      else o[e.a === '11' ? 'lock' : (e.a === '00' ? 'redo' : 'close')].push(w);
+    });
+    return o;
+  }
+  // Words waiting for another check: Almost or Start over, not in the Later pile
+  function sykRedoWords() {
+    return sykWords().filter(function (w) { var e = sykEntry(w.it); return e.a.length >= 2 && e.a !== '11'; });
+  }
+  function sykRefresh() {
+    if (!syk || !$('syk-sec')) return;
+    var p = sykPools();
+    var ri = sykRoundInfo();
+    $('syk-round').hidden = !ri;
+    if (ri) $('syk-round').textContent = 'This round: ' + ri.lock.length + ' of ' + ri.total + ' locked in' +
+      (ri.close.length ? ', ' + ri.close.length + ' Almost' : '') + (ri.redo.length ? ', ' + ri.redo.length + ' Start over' : '') +
+      (ri.left ? ', ' + ri.left + ' still to finish' : '') + '.';
+    $('syk-n-lock').textContent = p.lock.length;
+    $('syk-n-close').textContent = p.close.length;
+    $('syk-n-redo').textContent = p.redo.length;
+    var once = p.onceRight.length + p.onceMissed.length;
+    var again = p.none.filter(function (w) { return !!sykEntry(w.it).p; }).length;
+    $('syk-line').textContent = 'Checked once: ' + once + (once ? ' (' + p.onceRight.length + ' right so far)' : '') + '. Not checked yet: ' + p.none.length + (again ? ' (' + again + ' of them for another try)' : '') + '.';
+    var note = '';
+    if (!sykRun) {
+      var avail = p.none.length + p.ready;
+      if (!avail && p.nextAt) note = 'Nothing ready right now. Your next second checks open in ' + sykWhen(p.nextAt) + '.';
+      else if (!avail) note = sykWords().length ? 'All done! Every word has been checked twice.' : '';
+      else note = avail + (avail === 1 ? ' word is' : ' words are') + ' ready to check' + (p.ready ? ' (' + p.ready + ' of them for the second time)' : '') + '.';
+      $('syk-start').disabled = !avail;
+      var rw = sykRedoWords(), redo = rw.length;
+      // Only offer a new round once this round is finished
+      $('syk-again').hidden = !redo || !!(ri && ri.left);
+      $('syk-again').textContent = 'Check my Almost and Start over words again (' + redo + ')';
+      if (redo && !avail) {
+        var kn = rw.filter(function (w) { return syLevel(w.it) === 'known'; }).length;
+        note = kn === redo
+          ? 'All ' + redo + ' are known in your Say it cards. Ready to check them again!'
+          : kn + ' of ' + redo + ' are known in your Say it cards so far. Check them again when all ' + redo + ' are known.';
+      }
+      $('syk-start').textContent = once || p.lock.length + p.close.length + p.redo.length ? 'Keep checking' : 'Start checking';
+    }
+    $('syk-note').textContent = note;
+    $('syk-setup').hidden = !!sykRun;
+    $('syk-active').hidden = !sykRun;
+    $('syk-undo').disabled = !sykUndoList.length;
+    if ($('syk-lists').open) sykLists(p);
+  }
+  function sykLists(p) {
+    var body = $('syk-lists-body');
+    clear(body);
+    var ri = sykRoundInfo(), groups = [];
+    if (ri) groups.push(['Locked in this round', ri.lock], ['Almost this round', ri.close], ['Start over this round', ri.redo]);
+    groups.concat([['All Locked in', p.lock], ['Almost', p.close], ['Start over', p.redo], ['Checked once, right so far', p.onceRight], ['Checked once, missed so far', p.onceMissed]]).forEach(function (g) {
+      body.appendChild(el('h3', '', g[0] + ' (' + g[1].length + ')'));
+      var ul = el('ul', 'fc-miss-list');
+      g[1].slice().sort(function (x, y) { return x.it.localeCompare(y.it, 'it'); }).forEach(function (w) {
+        var li = el('li'); var i = el('span', 'it', w.it); i.lang = 'it';
+        li.appendChild(i); li.appendChild(el('span', 'en', sdPlain(w.en))); ul.appendChild(li);
+      });
+      if (!g[1].length) ul.appendChild(el('li', '', 'None yet'));
+      body.appendChild(ul);
+    });
+  }
+  $('syk-lists').addEventListener('toggle', function () { if ($('syk-lists').open) sykLists(sykPools()); });
+  function sykFlip(on, instant) {
+    var card = $('syk-card');
+    sykFlipped = on;
+    if (instant) card.classList.add('noanim');
+    card.classList.toggle('flipped', on);
+    card.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (instant) { void card.offsetWidth; card.classList.remove('noanim'); }
+    $('syk-play').hidden = !on;
+    if (on && !instant && sykRun && sykRun.queue[0]) prSpeak(sykRun.queue[0].it, 0.85);
+  }
+  function sykShow() {
+    if (!sykRun) { sykRefresh(); return; }
+    while (sykRun.queue.length) {
+      var e0 = sykEntry(sykRun.queue[0].it);
+      if (e0.a.length === 0 || (e0.a.length === 1 && Date.now() - e0.s >= SYK_GAP)) break;
+      sykRun.queue.shift();
+    }
+    if (!sykRun.queue.length) { sykRun.queue = sykQueue(); }
+    if (!sykRun.queue.length) { sykStop(); return; }
+    var w = sykRun.queue[0];
+    $('syk-q').textContent = sdPlain(w.en);
+    $('syk-q2').textContent = w.it;
+    $('syk-a').textContent = sdPlain(w.en);
+    var e = sykEntry(w.it);
+    $('syk-tag').textContent = e.a.length ? 'Second check' : 'First check';
+    $('syk-pos').textContent = sykRun.done + ' done this time';
+    sykFlip(false, true);
+    $('syk-card').setAttribute('aria-label', sdPlain(w.en) + '. Say it in Italian, then tap to check.');
+    syRefresh();
+  }
+  function sykStart() {
+    tmTick('fc');
+    sySessTick();
+    sykRun = { queue: sykQueue(), done: 0 };
+    sykUndoList = [];
+    sykShow();
+    $('syk-card').focus();
+  }
+  function sykStop() {
+    tmStop('fc');
+    sykRun = null;
+    syRefresh();
+    sykPush();
+    syPush();
+  }
+  function sykAnswer(ok) {
+    tmTick('fc');
+    sySessTick();
+    if (!sykRun || !sykRun.queue.length) return;
+    var w = sykRun.queue.shift(), it = w.it;
+    var prevSk = syk[it] ? { a: syk[it].a, s: syk[it].s } : null;
+    var prevFc = sy[it] ? JSON.parse(JSON.stringify(sy[it])) : null;
+    var e0 = sykEntry(it);
+    // A word already checked twice this round doesn't take a third answer
+    if (e0.a.length >= 2) { sykShow(); return; }
+    var a = e0.a + (ok ? '1' : '0');
+    syk[it] = { a: a, s: Date.now(), r: num(e0.r) };
+    if (e0.p) syk[it].p = e0.p;
+    sykDirty = true; sykLocalSave(); sykQueueSave();
+    var d = today();
+    syDays[d] = (syDays[d] || 0) + 1;
+    // Almost and Start over go back into the Say it cards (Almost or Hard); Locked in leaves them
+    if (a.length === 2 && a !== '11') {
+      var fe = syEntry(it);
+      sy[it] = { h: a, t: fe.t + 2, r: fe.r + (a.charAt(0) === '1' ? 1 : 0) + (a.charAt(1) === '1' ? 1 : 0), s: Date.now() };
+    }
+    syDirty = true; syLocalSave(); syQueueSave();
+    sykUndoList.push({ w: w, prevSk: prevSk, prevFc: prevFc, day: d });
+    sySess.cards++;
+    sykRun.done++;
+    sykShow();
+  }
+  function sykUndo() {
+    var u = sykUndoList.pop();
+    if (!u || !sykRun) return;
+    if (u.prevSk) syk[u.w.it] = u.prevSk; else delete syk[u.w.it];
+    if (u.prevFc) sy[u.w.it] = u.prevFc; else delete sy[u.w.it];
+    if (syDays[u.day]) syDays[u.day]--;
+    if (!syDays[u.day]) delete syDays[u.day];
+    sykDirty = true; sykLocalSave(); sykQueueSave();
+    syDirty = true; syLocalSave(); syQueueSave();
+    sykRun.queue.unshift(u.w);
+    sykRun.done = Math.max(0, sykRun.done - 1);
+    sykShow();
+  }
+  $('syk-start').addEventListener('click', sykStart);
+  // New round for every word that isn't locked in yet; the last result is kept in p
+  $('syk-again').addEventListener('click', function () {
+    var now = Date.now(), n = 0;
+    sykWords().forEach(function (w) {
+      var e = sykEntry(w.it);
+      if (e.a.length >= 2 && e.a !== '11') { syk[w.it] = { a: '', s: now, r: num(e.r) + 1, p: e.a }; n++; }
+    });
+    if (!n) return;
+    sykDirty = true; sykLocalSave(); sykPush();
+    sykRefresh();
+  });
+  $('syk-end').addEventListener('click', sykStop);
+  $('syk-undo').addEventListener('click', sykUndo);
+  $('syk-got').addEventListener('click', function () { sykAnswer(true); });
+  $('syk-miss').addEventListener('click', function () { sykAnswer(false); });
+  $('syk-card').addEventListener('click', function () { tmTick('fc'); sySessTick(); if (sykRun) sykFlip(!sykFlipped, false); });
+  $('syk-say').addEventListener('click', function () { if (sykRun && sykRun.queue[0]) prSpeak(sykRun.queue[0].it, 0.85); });
+  $('syk-say-slow').addEventListener('click', function () { if (sykRun && sykRun.queue[0]) prSpeak(sykRun.queue[0].it, 0.55); });
+  setInterval(function () { if (!sykRun) sykRefresh(); }, 60000);
+
+  // ----- Say it morning review: the words said since the last one (leaving out the last 3 hours), once through
+  // Saved in review/say { days: [{ d, at, n, right }] }
+  var syRv = { days: {} }, syRvRef = null, syRvDirty = false, syRvSaving = false;
+  function syRvMerge(list) {
+    arr(list).forEach(function (x) {
+      if (x && typeof x.d === 'string' && (!syRv.days[x.d] || num(x.at) > num(syRv.days[x.d].at)))
+        syRv.days[x.d] = { d: x.d, at: num(x.at), n: num(x.n), right: num(x.right) };
+    });
+  }
+  function syRvSave() {
+    try {
+      localStorage.setItem('syrv-stats', JSON.stringify(Object.keys(syRv.days).map(function (k) { return syRv.days[k]; })));
+      localStorage.setItem('syrv-dirty', syRvDirty ? '1' : '');
+    } catch (e) {}
+  }
+  function syRvPush() {
+    if (!syRvDirty || !syRvRef || syRvSaving) return;
+    syRvSaving = true;
+    tmo(syRvRef.get()).then(function (snap) {
+      if (snap.exists) syRvMerge((snap.data() || {}).days);
+      return tmo(syRvRef.set({ days: Object.keys(syRv.days).sort().map(function (k) { return syRv.days[k]; }), updated: new Date().toISOString() }), 15000);
+    }).then(function () { syRvSaving = false; syRvDirty = false; syRvSave(); }, function () { syRvSaving = false; });
+  }
+  window.addEventListener('online', function () { syRvPush(); });
+  setInterval(function () { if (navigator.onLine !== false) syRvPush(); }, 60000);
+  function syRvInit(db) {
+    try {
+      syRvMerge(JSON.parse(localStorage.getItem('syrv-stats') || 'null'));
+      syRvDirty = syRvDirty || localStorage.getItem('syrv-dirty') === '1';
+    } catch (e) {}
+    if (!db) return;
+    syRvRef = db.doc('review/say');
+    tmo(syRvRef.get()).then(function (snap) {
+      if (snap.exists) syRvMerge((snap.data() || {}).days);
+      syRvSave(); syRefresh();
+      if (syRvDirty) syRvPush();
+    }, function () {});
+  }
+  function syRvWords() {
+    var now = Date.now(), last = 0;
+    Object.keys(syRv.days).forEach(function (k) { if (num(syRv.days[k].at) > last) last = num(syRv.days[k].at); });
+    var from = Math.max(last, now - 30 * 3600000), to = now - 3 * 3600000;
+    var byIt = {};
+    syWords().forEach(function (w) { byIt[w.it] = w; });
+    var list = Object.keys(sy).filter(function (it) { var t = num(sy[it].s); return byIt[it] && t > from && t <= to; })
+      .map(function (it) { return byIt[it]; });
+    list = shuffle(list);
+    list.sort(function (a, b) {
+      return (syEntry(b.it).h.slice(-1) === '0' ? 1 : 0) - (syEntry(a.it).h.slice(-1) === '0' ? 1 : 0);
+    });
+    return list;
+  }
+  function syRvStreak() {
+    var st = 0, day = new Date();
+    if (!syRv.days[today()]) day.setDate(day.getDate() - 1);
+    for (var g = 0; g < 400; g++) {
+      var key = day.getFullYear() + '-' + ('0' + (day.getMonth() + 1)).slice(-2) + '-' + ('0' + day.getDate()).slice(-2);
+      if (!syRv.days[key]) break;
+      st++; day.setDate(day.getDate() - 1);
+    }
+    return st;
+  }
+  function syRvRefresh(inRound) {
+    var box = $('syrv-box');
+    if (!box || !syRv) return;
+    if (inRound) { box.hidden = true; return; }
+    var done = syRv.days[today()], st = syRvStreak();
+    var streak = st > 1 ? ' ' + st + ' mornings in a row.' : '';
+    if (done) {
+      box.hidden = false; box.classList.add('rv-done');
+      $('syrv-title').textContent = 'Morning review done ✓';
+      $('syrv-text').textContent = done.right + ' of ' + done.n + ' right the first time.' + streak;
+      $('syrv-start').hidden = true;
+      return;
+    }
+    var list = syRvWords();
+    box.classList.remove('rv-done');
+    $('syrv-title').textContent = 'Morning review';
+    if (!list.length) { box.hidden = true; return; }
+    box.hidden = false;
+    var n = Math.min(list.length, 30);
+    $('syrv-text').textContent = n + (n === 1 ? ' word' : ' words') + ' you said last night' + (list.length > n ? ' (the ' + n + ' that need it most, of ' + list.length + ')' : '') +
+      '. Say each one once, to lock in what you learned before you slept.' + streak;
+    $('syrv-start').hidden = false;
+  }
+  $('syrv-start').addEventListener('click', function () {
+    var list = syRvWords().slice(0, 30);
+    if (list.length) syStart(false, shuffle(list));
+  });
+
   // ----- Morning review: the words from last night's practice, once through the next morning
   // Saved in review/stats { days: [{ d, at, n, right }] }; voice-session words come from review/voice { words: [{ it, t }] }
   var rv = { days: {} }, rvVoice = [], rvRef = null, rvDirty = false, rvSaving = false;
@@ -3341,6 +4110,8 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     earInit(db);
     skInit(db);
     sdInit(db);
+    sykInit(db);
+    syInit(db);
     ckInit(db);
     rvInit(db);
     var local = fcLoadLocal();
