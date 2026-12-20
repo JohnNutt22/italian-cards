@@ -1065,7 +1065,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
 <script>
 // Offline home-screen version: a local stand-in for Claude's database, seeded from data.json
 (function () {
-  var APP_VERSION = '202612191043';
+  var APP_VERSION = '202612200204';
   try { var t0 = localStorage.getItem('tab'); if (!t0 || t0 === 'practice') localStorage.setItem('tab', 'flash'); } catch (e) {}
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   function lsGet(k) { try { return JSON.parse(localStorage.getItem('odb:' + k) || 'null'); } catch (e) { return null; } }
@@ -1173,13 +1173,24 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
         .map(function (x) { var o = { it: x.it, a: x.a, s: n(x.s), r: n(x.r) }; if (typeof x.p === 'string') o.p = x.p; return o; });
     }
     var check = ckNew('check/stats'), checkSound = ckNew('check/sound'), checkSay = ckNew('check/say');
-    var later = lsGet('flash/later');
+    // Later pile: only when the phone's copy is newer than the one in this copy's data (an old local copy is not news)
+    var later = lsGet('flash/later'), sLater = s['flash/later'];
     var out = { v: 1, app: APP_VERSION, data: seed.generated || '', at: new Date().toISOString(), words: words, days: days, time: time };
-    if (later) out.later = arr(later.words);
+    if (later && !(sLater && String(sLater.updated || '') >= String(later.updated || ''))) out.later = arr(later.words);
     if (check.length) out.check = check;
     if (checkSound.length) out.checkSound = checkSound;
     if (checkSay.length) out.checkSay = checkSay;
-    try { var ep = JSON.parse(localStorage.getItem('ear-pending') || '[]'); if (Array.isArray(ep) && ep.length) out.ear = ep; } catch (e) {}
+    // Word-chart events (ear): leave out the ones this copy's data already has (that word's ear is on that day or later)
+    try {
+      var seedEar = {};
+      arr(s['progress/current'] && s['progress/current'].words).forEach(function (w) { if (w && w.it && w.ear) seedEar[w.it] = String(w.ear); });
+      var ep = JSON.parse(localStorage.getItem('ear-pending') || '[]');
+      if (Array.isArray(ep)) {
+        ep = ep.filter(function (x) { return x && x.it && !(seedEar[x.it] && seedEar[x.it] >= String(x.d)); });
+        try { localStorage.setItem('ear-pending', JSON.stringify(ep)); } catch (e2) {}
+        if (ep.length) out.ear = ep;
+      }
+    } catch (e) {}
     // Sound cards (sound/stats) and Say it cards (say/stats): words and day counts that changed
     function statsNew(path) {
       var sBase = {}, sBaseDays = {};
