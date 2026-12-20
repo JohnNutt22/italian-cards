@@ -35,7 +35,8 @@ docs = {}
 for path in ['progress/current', 'progress/sort', 'flash/stats', 'flash/focus', 'flash/later',
              'flash/examples', 'time/stats', 'practice/stats', 'check/stats',
              'review/stats', 'review/voice', 'sound/stats', 'review/sound', 'check/sound',
-             'say/stats', 'check/say', 'review/say']:
+             'say/stats', 'check/say', 'review/say',
+             'verb/stats', 'check/verb', 'review/verb']:
     f = os.path.join(seed_dir, path + '.json')
     if os.path.exists(f):
         docs[path] = json.load(open(f))

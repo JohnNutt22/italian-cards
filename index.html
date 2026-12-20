@@ -217,8 +217,8 @@ details.box[open] { padding-bottom: 1.1rem; }
 .topic .done { margin: 0 0 1rem; color: var(--muted); font-size: 0.92rem; }
 
 
-.tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.2rem; margin-top: 1.5rem; padding: 0.3rem; background: var(--surface); border: 1.5px solid var(--line); border-radius: 999px; }
-.tabs button { font: inherit; font-size: clamp(0.74rem, 3.3vw, 0.92rem); padding: 0 0.15rem; font-weight: 700; color: var(--muted); background: transparent; border: 0; border-radius: 999px; min-height: 2.8rem; cursor: pointer; }
+.tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem; border-radius: 1.6rem !important; margin-top: 1.5rem; padding: 0.3rem; background: var(--surface); border: 1.5px solid var(--line); border-radius: 999px; }
+.tabs button { font: inherit; font-size: 0.92rem; padding: 0 0.15rem; font-weight: 700; color: var(--muted); background: transparent; border: 0; border-radius: 999px; min-height: 2.8rem; cursor: pointer; }
 .tabs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .fc-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: 0 0 1.25rem; }
 .fc-counts div { background: var(--surface); border-radius: 8px; padding: 0.7rem 0.8rem; }
@@ -363,6 +363,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
       <button type="button" id="tab-flash" aria-pressed="false">Flashcards</button>
       <button type="button" id="tab-sound" aria-pressed="false">Sound</button>
       <button type="button" id="tab-say" aria-pressed="false">Say it</button>
+      <button type="button" id="tab-verbs" aria-pressed="false">Verbs</button>
       <button type="button" id="tab-practice" aria-pressed="false">Practice</button>
     </nav>
     <div id="view-progress">
@@ -940,6 +941,138 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
       </section>
     </div>
 
+    <div id="view-verbs" hidden>
+      <section>
+        <h2>Verbs</h2>
+        <p class="hint">Every form of your 97 verbs: vendo, vendi, vende, vendiamo, vendete, vendono. The card shows the form and plays it: say what it means, with who (vendi: you sell), then tap to check. The ending tells you who: -o I, -i you, -a or -e he or she, -iamo we, -ate, -ete or -ite you all, -ano or -ono they. A form is known when 2 of your last 3 tries are right and the last one is right.</p>
+        <p class="fc-today" id="vb-today"></p>
+        <p class="fc-today tm-line" id="vb-time-line"></p>
+        <div id="vbrv-box" class="rv-box" hidden>
+          <h3 id="vbrv-title">Morning review</h3>
+          <p id="vbrv-text"></p>
+          <button type="button" id="vbrv-start" class="bigbtn">Start morning review</button>
+        </div>
+        <div class="fc-counts">
+          <div><b id="vb-n-learn">0</b><span>To learn</span></div>
+          <div><b id="vb-n-new">0</b><span>Not tried yet</span></div>
+          <div><b id="vb-n-known">0</b><span>Known</span></div>
+        </div>
+        <div id="vb-setup">
+          <p class="hint">Choose how many words from each level go in a round. Hard means under half right so far. Almost means half or more right, but not known yet. If a level runs short, the round fills up from the others.</p>
+          <div class="mix">
+            <div class="mix-row">
+              <span class="mix-name"><span class="sw l-new"></span><span><span id="vb-lab-new">Not tried yet</span><span class="mix-av" id="vb-av-new"></span></span></span>
+              <span class="stepper" role="group" aria-labelledby="vb-lab-new">
+                <button type="button" data-vblv="new" data-d="-1" aria-label="Fewer not tried yet words">&minus;</button>
+                <output id="vb-m-new" aria-live="polite">0</output>
+                <button type="button" data-vblv="new" data-d="1" aria-label="More not tried yet words">+</button>
+              </span>
+            </div>
+            <div class="mix-row">
+              <span class="mix-name"><span class="sw l-hard"></span><span><span id="vb-lab-hard">Hard</span><span class="mix-av" id="vb-av-hard"></span></span></span>
+              <span class="stepper" role="group" aria-labelledby="vb-lab-hard">
+                <button type="button" data-vblv="hard" data-d="-1" aria-label="Fewer hard words">&minus;</button>
+                <output id="vb-m-hard" aria-live="polite">0</output>
+                <button type="button" data-vblv="hard" data-d="1" aria-label="More hard words">+</button>
+              </span>
+            </div>
+            <div class="mix-row">
+              <span class="mix-name"><span class="sw l-close"></span><span><span id="vb-lab-close">Almost</span><span class="mix-av" id="vb-av-close"></span></span></span>
+              <span class="stepper" role="group" aria-labelledby="vb-lab-close">
+                <button type="button" data-vblv="close" data-d="-1" aria-label="Fewer almost words">&minus;</button>
+                <output id="vb-m-close" aria-live="polite">0</output>
+                <button type="button" data-vblv="close" data-d="1" aria-label="More almost words">+</button>
+              </span>
+            </div>
+            <div class="mix-row">
+              <span class="mix-name"><span class="sw l-known"></span><span><span id="vb-lab-known">Known</span><span class="mix-av" id="vb-av-known"></span></span></span>
+              <span class="stepper" role="group" aria-labelledby="vb-lab-known">
+                <button type="button" data-vblv="known" data-d="-1" aria-label="Fewer known words">&minus;</button>
+                <output id="vb-m-known" aria-live="polite">0</output>
+                <button type="button" data-vblv="known" data-d="1" aria-label="More known words">+</button>
+              </span>
+            </div>
+          </div>
+          <p class="mix-total" id="vb-total"></p>
+          <button type="button" id="vb-start" class="bigbtn">Start round</button>
+          <p class="hint" id="vb-note"></p>
+        </div>
+        <div id="vb-active" hidden>
+          <p class="sort-meta"><span id="vb-tag"></span><span id="vb-pos"></span></p>
+          <button type="button" id="vb-card" class="card" aria-pressed="false">
+            <span class="card-inner">
+              <span class="face front"><span class="c-it" id="vb-q" lang="it"></span><span class="c-tip">Tap to check</span></span>
+              <span class="face back"><span class="sd-it" id="vb-it" lang="it"></span><span class="fc-big-en" id="vb-en"></span><span class="c-tip" id="vb-base" lang="it"></span></span>
+            </span>
+          </button>
+          <div class="pr-play fc-play" id="vb-play">
+            <button type="button" id="vb-say" class="textbtn">Play again</button>
+            <button type="button" id="vb-say-slow" class="textbtn">Play slowly</button>
+          </div>
+          <div class="fbtns">
+            <button type="button" class="fbtn f-got" id="vb-got">Got it</button>
+            <button type="button" class="fbtn f-miss" id="vb-miss">Missed</button>
+          </div>
+          <div class="sort-tools">
+            <button type="button" id="vb-undo" class="textbtn">Undo last answer</button>
+            <button type="button" id="vb-end" class="textbtn">End round</button>
+          </div>
+        </div>
+        <div id="vb-result" class="fc-done" hidden>
+          <p id="vb-result-text"></p>
+          <ul id="vb-missed" class="fc-miss-list"></ul>
+          <div class="fc-row">
+            <button type="button" id="vb-again" class="bigbtn">New round</button>
+            <button type="button" id="vb-repeat" class="textbtn" style="margin:0">Repeat this round</button>
+            <button type="button" id="vb-setup-btn" class="textbtn" style="margin:0">Change settings</button>
+          </div>
+        </div>
+        <p id="vb-save" class="hint" role="status"></p>
+      </section>
+
+      <section id="vbk-sec" aria-labelledby="vbk-h">
+        <h2 id="vbk-h">Real check: verbs</h2>
+        <p class="hint">Find out which verb forms you really know. Every form comes up twice: first you go through all of them once, then each one again. Right both times: <b>Locked in</b>. These forms leave your Verbs cards and stay locked in. Right once: <b>Almost</b>. Missed both times: <b>Start over</b>. Almost and Start over forms go back into your Verbs cards to practice (as Almost or Hard). Then check them again, until every form is locked in. Stop whenever you want and pick up where you left off.</p>
+        <div class="fc-counts ck-counts">
+          <div class="ck-lock"><b id="vbk-n-lock">0</b><span>Locked in</span></div>
+          <div><b id="vbk-n-close">0</b><span>Almost</span></div>
+          <div class="ck-redo"><b id="vbk-n-redo">0</b><span>Start over</span></div>
+        </div>
+        <p class="ck-line" id="vbk-line"></p>
+        <p class="fc-today" id="vbk-round" hidden style="margin:-0.4rem 0 1rem"></p>
+        <div id="vbk-setup">
+          <button type="button" id="vbk-start" class="bigbtn">Start checking</button>
+          <p class="hint" id="vbk-note"></p>
+          <button type="button" id="vbk-again" class="textbtn" hidden></button>
+        </div>
+        <div id="vbk-active" hidden>
+          <p class="sort-meta"><span id="vbk-tag"></span><span id="vbk-pos"></span></p>
+          <button type="button" id="vbk-card" class="card" aria-pressed="false">
+            <span class="card-inner">
+              <span class="face front"><span class="c-it" id="vbk-q" lang="it"></span><span class="c-tip">Tap to check</span></span>
+              <span class="face back"><span class="sd-it" id="vbk-q2" lang="it"></span><span class="fc-big-en" id="vbk-a"></span></span>
+            </span>
+          </button>
+          <div class="pr-play fc-play" id="vbk-play">
+            <button type="button" id="vbk-say" class="textbtn">Play again</button>
+            <button type="button" id="vbk-say-slow" class="textbtn">Play slowly</button>
+          </div>
+          <div class="fbtns">
+            <button type="button" class="fbtn f-got" id="vbk-got">Got it</button>
+            <button type="button" class="fbtn f-miss" id="vbk-miss">Missed</button>
+          </div>
+          <div class="sort-tools">
+            <button type="button" id="vbk-undo" class="textbtn">Undo last answer</button>
+            <button type="button" id="vbk-end" class="textbtn">Stop for now</button>
+          </div>
+        </div>
+        <details class="box ck-lists" id="vbk-lists">
+          <summary>See the words in each pool</summary>
+          <div id="vbk-lists-body"></div>
+        </details>
+      </section>
+    </div>
+
     <div id="view-practice" hidden>
       <section>
         <h2>Practice in sentences</h2>
@@ -1065,7 +1198,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
 <script>
 // Offline home-screen version: a local stand-in for Claude's database, seeded from data.json
 (function () {
-  var APP_VERSION = '202612200204';
+  var APP_VERSION = '202612202347';
   try { var t0 = localStorage.getItem('tab'); if (!t0 || t0 === 'practice') localStorage.setItem('tab', 'flash'); } catch (e) {}
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   function lsGet(k) { try { return JSON.parse(localStorage.getItem('odb:' + k) || 'null'); } catch (e) { return null; } }
@@ -1118,13 +1251,13 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
   }
   function view(seed, path) {
     var s = (seed.docs || {})[path], l = lsGet(path);
-    if (path === 'flash/stats' || path === 'sound/stats' || path === 'say/stats') return mergeStats(s, l);
+    if (path === 'flash/stats' || path === 'sound/stats' || path === 'say/stats' || path === 'verb/stats') return mergeStats(s, l);
     if (path === 'time/stats') return mergeTime(s, l);
     // The newer Later pile wins (Claude may have changed it in your account)
     if (path === 'flash/later') return (l && s && String(s.updated || '') > String(l.updated || '')) ? s : (l || s);
     if (path === 'practice/stats') return l || s;
-    if (path === 'check/stats' || path === 'check/sound' || path === 'check/say') return mergeCheck(s, l);
-    if (path === 'review/stats' || path === 'review/sound' || path === 'review/say') return mergeReview(s, l);
+    if (path === 'check/stats' || path === 'check/sound' || path === 'check/say' || path === 'check/verb') return mergeCheck(s, l);
+    if (path === 'review/stats' || path === 'review/sound' || path === 'review/say' || path === 'review/verb') return mergeReview(s, l);
     return s;
   }
   function snap(v) { return { exists: !!v, data: function () { return v; } }; }
@@ -1172,7 +1305,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
       return mergeCheck(s[path], lsGet(path)).words.filter(function (x) { return x !== cBase[x.it] && ckWins(x, cBase[x.it]); })
         .map(function (x) { var o = { it: x.it, a: x.a, s: n(x.s), r: n(x.r) }; if (typeof x.p === 'string') o.p = x.p; return o; });
     }
-    var check = ckNew('check/stats'), checkSound = ckNew('check/sound'), checkSay = ckNew('check/say');
+    var check = ckNew('check/stats'), checkSound = ckNew('check/sound'), checkSay = ckNew('check/say'), checkVerb = ckNew('check/verb');
     // Later pile: only when the phone's copy is newer than the one in this copy's data (an old local copy is not news)
     var later = lsGet('flash/later'), sLater = s['flash/later'];
     var out = { v: 1, app: APP_VERSION, data: seed.generated || '', at: new Date().toISOString(), words: words, days: days, time: time };
@@ -1180,6 +1313,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     if (check.length) out.check = check;
     if (checkSound.length) out.checkSound = checkSound;
     if (checkSay.length) out.checkSay = checkSay;
+    if (checkVerb.length) out.checkVerb = checkVerb;
     // Word-chart events (ear): leave out the ones this copy's data already has (that word's ear is on that day or later)
     try {
       var seedEar = {};
@@ -1200,9 +1334,10 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
       var ws = st2.words.filter(function (w) { return n(w.t) > (sBase[w.it] || 0); }).map(function (w) { return { it: w.it, h: w.h, t: w.t, r: w.r, s: w.s || 0 }; });
       return ws.length ? { words: ws, days: st2.days.filter(function (d) { return d.n > (sBaseDays[d.d] || 0); }) } : null;
     }
-    var sound = statsNew('sound/stats'), say = statsNew('say/stats');
+    var sound = statsNew('sound/stats'), say = statsNew('say/stats'), verb = statsNew('verb/stats');
     if (sound) out.sound = sound;
     if (say) out.say = say;
+    if (verb) out.verb = verb;
     var rBase = {};
     arr(s['review/stats'] && s['review/stats'].days).forEach(function (x) { if (x && x.d) rBase[x.d] = n(x.at); });
     var review = mergeReview(s['review/stats'], lsGet('review/stats')).days.filter(function (x) { return n(x.at) > (rBase[x.d] || 0); });
@@ -1215,6 +1350,10 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     arr(s['review/say'] && s['review/say'].days).forEach(function (x) { if (x && x.d) rsyBase[x.d] = n(x.at); });
     var rsay = mergeReview(s['review/say'], lsGet('review/say')).days.filter(function (x) { return n(x.at) > (rsyBase[x.d] || 0); });
     if (rsay.length) out.reviewSay = rsay;
+    var rvbBase = {};
+    arr(s['review/verb'] && s['review/verb'].days).forEach(function (x) { if (x && x.d) rvbBase[x.d] = n(x.at); });
+    var rverb = mergeReview(s['review/verb'], lsGet('review/verb')).days.filter(function (x) { return n(x.at) > (rvbBase[x.d] || 0); });
+    if (rverb.length) out.reviewVerb = rverb;
     return out;
   }
   function mins(r) { return Math.round(r.time.reduce(function (a, d) { return a + d.u; }, 0) / 60); }
@@ -1222,7 +1361,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
   document.addEventListener('DOMContentLoaded', function () {
     // The same results box on the Flashcards, Sound and Say it tabs
     var boxes = [];
-    ['fc-save', 'sd-save', 'sy-save'].forEach(function (id) {
+    ['fc-save', 'sd-save', 'sy-save', 'vb-save'].forEach(function (id) {
       var anchor = document.getElementById(id);
       if (!anchor) return;
       var box = document.createElement('div');
@@ -1239,8 +1378,8 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     function refresh() {
       seedP.then(function (seed) {
         var r = results(seed);
-        var msg = (r.words.length || r.check || r.checkSound || r.checkSay || r.review || r.reviewSound || r.reviewSay || r.sound || r.say || r.ear)
-          ? (r.say ? r.say.words.length + ' Say it words, ' : '') + (r.sound ? r.sound.words.length + ' sound words, ' : '') + r.words.length + ' flashcard words' + (r.check ? ', ' + r.check.length + ' word checks' : '') + ' and ' + mins(r) + ' minutes not sent to Claude yet. When you are back online, tap Copy and paste it in your Learning Italian chat.'
+        var msg = (r.words.length || r.check || r.checkSound || r.checkSay || r.checkVerb || r.review || r.reviewSound || r.reviewSay || r.reviewVerb || r.sound || r.say || r.verb || r.ear)
+          ? (r.verb ? r.verb.words.length + ' verb forms, ' : '') + (r.say ? r.say.words.length + ' Say it words, ' : '') + (r.sound ? r.sound.words.length + ' sound words, ' : '') + r.words.length + ' flashcard words' + (r.check ? ', ' + r.check.length + ' word checks' : '') + ' and ' + mins(r) + ' minutes not sent to Claude yet. When you are back online, tap Copy and paste it in your Learning Italian chat.'
           : 'Nothing new to send. Works with no internet once added to your Home Screen.';
         boxes.forEach(function (bx) { bx.querySelector('.off-sum').textContent = msg; });
       });
@@ -1800,7 +1939,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
 
   // ----- Tabs
   function showTab(name) {
-    ['progress', 'flash', 'sound', 'say', 'practice'].forEach(function (k) {
+    ['progress', 'flash', 'sound', 'say', 'verbs', 'practice'].forEach(function (k) {
       $('view-' + k).hidden = k !== name;
       $('tab-' + k).setAttribute('aria-pressed', k === name ? 'true' : 'false');
     });
@@ -1808,18 +1947,20 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     if (name === 'practice' && typeof prRefresh === 'function') prRefresh();
     if (name === 'sound' && typeof sdRefresh === 'function') sdRefresh();
     if (name === 'say' && typeof syRefresh === 'function') syRefresh();
+    if (name === 'verbs' && typeof vbRefresh === 'function') vbRefresh();
   }
   $('tab-progress').addEventListener('click', function () { showTab('progress'); });
   $('tab-flash').addEventListener('click', function () { showTab('flash'); });
   $('tab-practice').addEventListener('click', function () { showTab('practice'); });
   $('tab-sound').addEventListener('click', function () { showTab('sound'); });
   $('tab-say').addEventListener('click', function () { showTab('say'); });
+  $('tab-verbs').addEventListener('click', function () { showTab('verbs'); });
   (function () {
     var t = null;
     if (location.hash === '#flashcards') t = 'flash';
     if (location.hash === '#practice') t = 'practice';
     if (!t) { try { t = localStorage.getItem('tab'); } catch (e) {} }
-    showTab(t === 'flash' || t === 'practice' || t === 'sound' || t === 'say' ? t : 'progress');
+    showTab(t === 'flash' || t === 'practice' || t === 'sound' || t === 'say' || t === 'verbs' ? t : 'progress');
   })();
 
   // ----- Flashcards: own score bank in flash/stats, copy kept on this phone
@@ -2047,6 +2188,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     ckRefresh();
     sdRefresh();
     if (typeof syRefresh === 'function') syRefresh();
+    if (typeof vbRefresh === 'function') vbRefresh();
     var c = fcCounts();
     var scoreWords = fcAllWords(), inScores = {};
     scoreWords.forEach(function (w) { inScores[w.it] = 1; });
@@ -3651,6 +3793,628 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     if (list.length) syStart(false, shuffle(list));
   });
 
+  // ----- Verb forms (Dec 20): every form of his ~100 verbs (vendo, vendi, vende...). The card shows the Italian form (and plays it),
+  // he says the English (I sell, you sell...). Own scores in verb/stats; known = 2 of the last 3 right, last one right (his rule). Not on the word chart.
+  var VERB_FORMS = [{"it":"abito","en":"I live (in a place)","v":"abitare","vb":"abitare: to live in a place"},{"it":"abiti","en":"you live (in a place)","v":"abitare","vb":"abitare: to live in a place"},{"it":"abita","en":"he or she lives (in a place)","v":"abitare","vb":"abitare: to live in a place"},{"it":"abitiamo","en":"we live (in a place)","v":"abitare","vb":"abitare: to live in a place"},{"it":"abitate","en":"you all live (in a place)","v":"abitare","vb":"abitare: to live in a place"},{"it":"abitano","en":"they live (in a place)","v":"abitare","vb":"abitare: to live in a place"},{"it":"accetto","en":"I accept","v":"accettare","vb":"accettare: to accept"},{"it":"accetti","en":"you accept","v":"accettare","vb":"accettare: to accept"},{"it":"accetta","en":"he or she accepts","v":"accettare","vb":"accettare: to accept"},{"it":"accettiamo","en":"we accept","v":"accettare","vb":"accettare: to accept"},{"it":"accettate","en":"you all accept","v":"accettare","vb":"accettare: to accept"},{"it":"accettano","en":"they accept","v":"accettare","vb":"accettare: to accept"},{"it":"aiuto","en":"I help","v":"aiutare","vb":"aiutare: to help"},{"it":"aiuti","en":"you help","v":"aiutare","vb":"aiutare: to help"},{"it":"aiuta","en":"he or she helps","v":"aiutare","vb":"aiutare: to help"},{"it":"aiutiamo","en":"we help","v":"aiutare","vb":"aiutare: to help"},{"it":"aiutate","en":"you all help","v":"aiutare","vb":"aiutare: to help"},{"it":"aiutano","en":"they help","v":"aiutare","vb":"aiutare: to help"},{"it":"amo","en":"I love","v":"amare","vb":"amare: to love"},{"it":"ami","en":"you love","v":"amare","vb":"amare: to love"},{"it":"ama","en":"he or she loves","v":"amare","vb":"amare: to love"},{"it":"amiamo","en":"we love","v":"amare","vb":"amare: to love"},{"it":"amate","en":"you all love","v":"amare","vb":"amare: to love"},{"it":"amano","en":"they love","v":"amare","vb":"amare: to love"},{"it":"vado","en":"I go","v":"andare","vb":"andare: to go"},{"it":"vai","en":"you go","v":"andare","vb":"andare: to go"},{"it":"va","en":"he or she goes","v":"andare","vb":"andare: to go"},{"it":"andiamo","en":"we go","v":"andare","vb":"andare: to go"},{"it":"andate","en":"you all go","v":"andare","vb":"andare: to go"},{"it":"vanno","en":"they go","v":"andare","vb":"andare: to go"},{"it":"apro","en":"I open","v":"aprire","vb":"aprire: to open"},{"it":"apri","en":"you open","v":"aprire","vb":"aprire: to open"},{"it":"apre","en":"he or she opens","v":"aprire","vb":"aprire: to open"},{"it":"apriamo","en":"we open","v":"aprire","vb":"aprire: to open"},{"it":"aprite","en":"you all open","v":"aprire","vb":"aprire: to open"},{"it":"aprono","en":"they open","v":"aprire","vb":"aprire: to open"},{"it":"arrivo","en":"I arrive","v":"arrivare","vb":"arrivare: to arrive"},{"it":"arrivi","en":"you arrive","v":"arrivare","vb":"arrivare: to arrive"},{"it":"arriva","en":"he or she arrives","v":"arrivare","vb":"arrivare: to arrive"},{"it":"arriviamo","en":"we arrive","v":"arrivare","vb":"arrivare: to arrive"},{"it":"arrivate","en":"you all arrive","v":"arrivare","vb":"arrivare: to arrive"},{"it":"arrivano","en":"they arrive","v":"arrivare","vb":"arrivare: to arrive"},{"it":"ascolto","en":"I listen","v":"ascoltare","vb":"ascoltare: to listen"},{"it":"ascolti","en":"you listen","v":"ascoltare","vb":"ascoltare: to listen"},{"it":"ascolta","en":"he or she listens","v":"ascoltare","vb":"ascoltare: to listen"},{"it":"ascoltiamo","en":"we listen","v":"ascoltare","vb":"ascoltare: to listen"},{"it":"ascoltate","en":"you all listen","v":"ascoltare","vb":"ascoltare: to listen"},{"it":"ascoltano","en":"they listen","v":"ascoltare","vb":"ascoltare: to listen"},{"it":"aspetto","en":"I wait","v":"aspettare","vb":"aspettare: to wait"},{"it":"aspetti","en":"you wait","v":"aspettare","vb":"aspettare: to wait"},{"it":"aspetta","en":"he or she waits","v":"aspettare","vb":"aspettare: to wait"},{"it":"aspettiamo","en":"we wait","v":"aspettare","vb":"aspettare: to wait"},{"it":"aspettate","en":"you all wait","v":"aspettare","vb":"aspettare: to wait"},{"it":"aspettano","en":"they wait","v":"aspettare","vb":"aspettare: to wait"},{"it":"assaggio","en":"I taste","v":"assaggiare","vb":"assaggiare: to taste"},{"it":"assaggi","en":"you taste","v":"assaggiare","vb":"assaggiare: to taste"},{"it":"assaggia","en":"he or she tastes","v":"assaggiare","vb":"assaggiare: to taste"},{"it":"assaggiamo","en":"we taste","v":"assaggiare","vb":"assaggiare: to taste"},{"it":"assaggiate","en":"you all taste","v":"assaggiare","vb":"assaggiare: to taste"},{"it":"assaggiano","en":"they taste","v":"assaggiare","vb":"assaggiare: to taste"},{"it":"ho","en":"I have","v":"avere","vb":"avere: to have"},{"it":"hai","en":"you have","v":"avere","vb":"avere: to have"},{"it":"ha","en":"he or she has","v":"avere","vb":"avere: to have"},{"it":"abbiamo","en":"we have","v":"avere","vb":"avere: to have"},{"it":"avete","en":"you all have","v":"avere","vb":"avere: to have"},{"it":"hanno","en":"they have","v":"avere","vb":"avere: to have"},{"it":"bevo","en":"I drink","v":"bere","vb":"bere: to drink"},{"it":"bevi","en":"you drink","v":"bere","vb":"bere: to drink"},{"it":"beve","en":"he or she drinks","v":"bere","vb":"bere: to drink"},{"it":"beviamo","en":"we drink","v":"bere","vb":"bere: to drink"},{"it":"bevete","en":"you all drink","v":"bere","vb":"bere: to drink"},{"it":"bevono","en":"they drink","v":"bere","vb":"bere: to drink"},{"it":"cambio","en":"I change","v":"cambiare","vb":"cambiare: to change"},{"it":"cambi","en":"you change","v":"cambiare","vb":"cambiare: to change"},{"it":"cambia","en":"he or she changes","v":"cambiare","vb":"cambiare: to change"},{"it":"cambiamo","en":"we change","v":"cambiare","vb":"cambiare: to change"},{"it":"cambiate","en":"you all change","v":"cambiare","vb":"cambiare: to change"},{"it":"cambiano","en":"they change","v":"cambiare","vb":"cambiare: to change"},{"it":"cammino","en":"I walk","v":"camminare","vb":"camminare: to walk"},{"it":"cammini","en":"you walk","v":"camminare","vb":"camminare: to walk"},{"it":"cammina","en":"he or she walks","v":"camminare","vb":"camminare: to walk"},{"it":"camminiamo","en":"we walk","v":"camminare","vb":"camminare: to walk"},{"it":"camminate","en":"you all walk","v":"camminare","vb":"camminare: to walk"},{"it":"camminano","en":"they walk","v":"camminare","vb":"camminare: to walk"},{"it":"capisco","en":"I understand","v":"capire","vb":"capire: to understand"},{"it":"capisci","en":"you understand","v":"capire","vb":"capire: to understand"},{"it":"capisce","en":"he or she understands","v":"capire","vb":"capire: to understand"},{"it":"capiamo","en":"we understand","v":"capire","vb":"capire: to understand"},{"it":"capite","en":"you all understand","v":"capire","vb":"capire: to understand"},{"it":"capiscono","en":"they understand","v":"capire","vb":"capire: to understand"},{"it":"cerco","en":"I look for","v":"cercare","vb":"cercare: to look for"},{"it":"cerchi","en":"you look for","v":"cercare","vb":"cercare: to look for"},{"it":"cerca","en":"he or she looks for","v":"cercare","vb":"cercare: to look for"},{"it":"cerchiamo","en":"we look for","v":"cercare","vb":"cercare: to look for"},{"it":"cercate","en":"you all look for","v":"cercare","vb":"cercare: to look for"},{"it":"cercano","en":"they look for","v":"cercare","vb":"cercare: to look for"},{"it":"chiamo","en":"I call","v":"chiamare","vb":"chiamare: to call"},{"it":"chiami","en":"you call","v":"chiamare","vb":"chiamare: to call"},{"it":"chiama","en":"he or she calls","v":"chiamare","vb":"chiamare: to call"},{"it":"chiamiamo","en":"we call","v":"chiamare","vb":"chiamare: to call"},{"it":"chiamate","en":"you all call","v":"chiamare","vb":"chiamare: to call"},{"it":"chiamano","en":"they call","v":"chiamare","vb":"chiamare: to call"},{"it":"mi chiamo","en":"my name is","v":"chiamarsi","vb":"chiamarsi: to be called"},{"it":"ti chiami","en":"your name is","v":"chiamarsi","vb":"chiamarsi: to be called"},{"it":"si chiama","en":"his or her name is","v":"chiamarsi","vb":"chiamarsi: to be called"},{"it":"ci chiamiamo","en":"our names are","v":"chiamarsi","vb":"chiamarsi: to be called"},{"it":"vi chiamate","en":"your names are (you all)","v":"chiamarsi","vb":"chiamarsi: to be called"},{"it":"si chiamano","en":"their names are","v":"chiamarsi","vb":"chiamarsi: to be called"},{"it":"chiedo","en":"I ask","v":"chiedere","vb":"chiedere: to ask"},{"it":"chiedi","en":"you ask","v":"chiedere","vb":"chiedere: to ask"},{"it":"chiede","en":"he or she asks","v":"chiedere","vb":"chiedere: to ask"},{"it":"chiediamo","en":"we ask","v":"chiedere","vb":"chiedere: to ask"},{"it":"chiedete","en":"you all ask","v":"chiedere","vb":"chiedere: to ask"},{"it":"chiedono","en":"they ask","v":"chiedere","vb":"chiedere: to ask"},{"it":"chiudo","en":"I close","v":"chiudere","vb":"chiudere: to close"},{"it":"chiudi","en":"you close","v":"chiudere","vb":"chiudere: to close"},{"it":"chiude","en":"he or she closes","v":"chiudere","vb":"chiudere: to close"},{"it":"chiudiamo","en":"we close","v":"chiudere","vb":"chiudere: to close"},{"it":"chiudete","en":"you all close","v":"chiudere","vb":"chiudere: to close"},{"it":"chiudono","en":"they close","v":"chiudere","vb":"chiudere: to close"},{"it":"comincio","en":"I start","v":"cominciare","vb":"cominciare: to start"},{"it":"cominci","en":"you start","v":"cominciare","vb":"cominciare: to start"},{"it":"comincia","en":"he or she starts","v":"cominciare","vb":"cominciare: to start"},{"it":"cominciamo","en":"we start","v":"cominciare","vb":"cominciare: to start"},{"it":"cominciate","en":"you all start","v":"cominciare","vb":"cominciare: to start"},{"it":"cominciano","en":"they start","v":"cominciare","vb":"cominciare: to start"},{"it":"compro","en":"I buy","v":"comprare","vb":"comprare: to buy"},{"it":"compri","en":"you buy","v":"comprare","vb":"comprare: to buy"},{"it":"compra","en":"he or she buys","v":"comprare","vb":"comprare: to buy"},{"it":"compriamo","en":"we buy","v":"comprare","vb":"comprare: to buy"},{"it":"comprate","en":"you all buy","v":"comprare","vb":"comprare: to buy"},{"it":"comprano","en":"they buy","v":"comprare","vb":"comprare: to buy"},{"it":"conosco","en":"I know (a person or place)","v":"conoscere","vb":"conoscere: to know a person or place"},{"it":"conosci","en":"you know (a person or place)","v":"conoscere","vb":"conoscere: to know a person or place"},{"it":"conosce","en":"he or she knows (a person or place)","v":"conoscere","vb":"conoscere: to know a person or place"},{"it":"conosciamo","en":"we know (a person or place)","v":"conoscere","vb":"conoscere: to know a person or place"},{"it":"conoscete","en":"you all know (a person or place)","v":"conoscere","vb":"conoscere: to know a person or place"},{"it":"conoscono","en":"they know (a person or place)","v":"conoscere","vb":"conoscere: to know a person or place"},{"it":"consiglio","en":"I recommend","v":"consigliare","vb":"consigliare: to recommend"},{"it":"consigli","en":"you recommend","v":"consigliare","vb":"consigliare: to recommend"},{"it":"consiglia","en":"he or she recommends","v":"consigliare","vb":"consigliare: to recommend"},{"it":"consigliamo","en":"we recommend","v":"consigliare","vb":"consigliare: to recommend"},{"it":"consigliate","en":"you all recommend","v":"consigliare","vb":"consigliare: to recommend"},{"it":"consigliano","en":"they recommend","v":"consigliare","vb":"consigliare: to recommend"},{"it":"continuo","en":"I continue","v":"continuare","vb":"continuare: to continue"},{"it":"continui","en":"you continue","v":"continuare","vb":"continuare: to continue"},{"it":"continua","en":"he or she continues","v":"continuare","vb":"continuare: to continue"},{"it":"continuiamo","en":"we continue","v":"continuare","vb":"continuare: to continue"},{"it":"continuate","en":"you all continue","v":"continuare","vb":"continuare: to continue"},{"it":"continuano","en":"they continue","v":"continuare","vb":"continuare: to continue"},{"it":"credo","en":"I believe","v":"credere","vb":"credere: to believe"},{"it":"credi","en":"you believe","v":"credere","vb":"credere: to believe"},{"it":"crede","en":"he or she believes","v":"credere","vb":"credere: to believe"},{"it":"crediamo","en":"we believe","v":"credere","vb":"credere: to believe"},{"it":"credete","en":"you all believe","v":"credere","vb":"credere: to believe"},{"it":"credono","en":"they believe","v":"credere","vb":"credere: to believe"},{"it":"cresco","en":"I grow up","v":"crescere","vb":"crescere: to grow up"},{"it":"cresci","en":"you grow up","v":"crescere","vb":"crescere: to grow up"},{"it":"cresce","en":"he or she grows up","v":"crescere","vb":"crescere: to grow up"},{"it":"cresciamo","en":"we grow up","v":"crescere","vb":"crescere: to grow up"},{"it":"crescete","en":"you all grow up","v":"crescere","vb":"crescere: to grow up"},{"it":"crescono","en":"they grow up","v":"crescere","vb":"crescere: to grow up"},{"it":"cucino","en":"I cook","v":"cucinare","vb":"cucinare: to cook"},{"it":"cucini","en":"you cook","v":"cucinare","vb":"cucinare: to cook"},{"it":"cucina","en":"he or she cooks","v":"cucinare","vb":"cucinare: to cook"},{"it":"cuciniamo","en":"we cook","v":"cucinare","vb":"cucinare: to cook"},{"it":"cucinate","en":"you all cook","v":"cucinare","vb":"cucinare: to cook"},{"it":"cucinano","en":"they cook","v":"cucinare","vb":"cucinare: to cook"},{"it":"do","en":"I give","v":"dare","vb":"dare: to give"},{"it":"dai","en":"you give","v":"dare","vb":"dare: to give"},{"it":"dà","en":"he or she gives","v":"dare","vb":"dare: to give"},{"it":"diamo","en":"we give","v":"dare","vb":"dare: to give"},{"it":"date","en":"you all give","v":"dare","vb":"dare: to give"},{"it":"danno","en":"they give","v":"dare","vb":"dare: to give"},{"it":"dimentico","en":"I forget","v":"dimenticare","vb":"dimenticare: to forget"},{"it":"dimentichi","en":"you forget","v":"dimenticare","vb":"dimenticare: to forget"},{"it":"dimentica","en":"he or she forgets","v":"dimenticare","vb":"dimenticare: to forget"},{"it":"dimentichiamo","en":"we forget","v":"dimenticare","vb":"dimenticare: to forget"},{"it":"dimenticate","en":"you all forget","v":"dimenticare","vb":"dimenticare: to forget"},{"it":"dimenticano","en":"they forget","v":"dimenticare","vb":"dimenticare: to forget"},{"it":"dico","en":"I say","v":"dire","vb":"dire: to say"},{"it":"dici","en":"you say","v":"dire","vb":"dire: to say"},{"it":"dice","en":"he or she says","v":"dire","vb":"dire: to say"},{"it":"diciamo","en":"we say","v":"dire","vb":"dire: to say"},{"it":"dite","en":"you all say","v":"dire","vb":"dire: to say"},{"it":"dicono","en":"they say","v":"dire","vb":"dire: to say"},{"it":"divento","en":"I become","v":"diventare","vb":"diventare: to become"},{"it":"diventi","en":"you become","v":"diventare","vb":"diventare: to become"},{"it":"diventa","en":"he or she becomes","v":"diventare","vb":"diventare: to become"},{"it":"diventiamo","en":"we become","v":"diventare","vb":"diventare: to become"},{"it":"diventate","en":"you all become","v":"diventare","vb":"diventare: to become"},{"it":"diventano","en":"they become","v":"diventare","vb":"diventare: to become"},{"it":"mi diverto","en":"I have fun","v":"divertirsi","vb":"divertirsi: to have fun"},{"it":"ti diverti","en":"you have fun","v":"divertirsi","vb":"divertirsi: to have fun"},{"it":"si diverte","en":"he or she has fun","v":"divertirsi","vb":"divertirsi: to have fun"},{"it":"ci divertiamo","en":"we have fun","v":"divertirsi","vb":"divertirsi: to have fun"},{"it":"vi divertite","en":"you all have fun","v":"divertirsi","vb":"divertirsi: to have fun"},{"it":"si divertono","en":"they have fun","v":"divertirsi","vb":"divertirsi: to have fun"},{"it":"dormo","en":"I sleep","v":"dormire","vb":"dormire: to sleep"},{"it":"dormi","en":"you sleep","v":"dormire","vb":"dormire: to sleep"},{"it":"dorme","en":"he or she sleeps","v":"dormire","vb":"dormire: to sleep"},{"it":"dormiamo","en":"we sleep","v":"dormire","vb":"dormire: to sleep"},{"it":"dormite","en":"you all sleep","v":"dormire","vb":"dormire: to sleep"},{"it":"dormono","en":"they sleep","v":"dormire","vb":"dormire: to sleep"},{"it":"devo","en":"I must","v":"dovere","vb":"dovere: must, have to"},{"it":"devi","en":"you must","v":"dovere","vb":"dovere: must, have to"},{"it":"deve","en":"he or she must","v":"dovere","vb":"dovere: must, have to"},{"it":"dobbiamo","en":"we must","v":"dovere","vb":"dovere: must, have to"},{"it":"dovete","en":"you all must","v":"dovere","vb":"dovere: must, have to"},{"it":"devono","en":"they must","v":"dovere","vb":"dovere: must, have to"},{"it":"entro","en":"I enter, go in","v":"entrare","vb":"entrare: to enter"},{"it":"entri","en":"you enter, go in","v":"entrare","vb":"entrare: to enter"},{"it":"entra","en":"he or she enters, goes in","v":"entrare","vb":"entrare: to enter"},{"it":"entriamo","en":"we enter, go in","v":"entrare","vb":"entrare: to enter"},{"it":"entrate","en":"you all enter, go in","v":"entrare","vb":"entrare: to enter"},{"it":"entrano","en":"they enter, go in","v":"entrare","vb":"entrare: to enter"},{"it":"sono","en":"I am / they are","v":"essere","vb":"essere: to be"},{"it":"sei","en":"you are","v":"essere","vb":"essere: to be"},{"it":"è","en":"he or she is","v":"essere","vb":"essere: to be"},{"it":"siamo","en":"we are","v":"essere","vb":"essere: to be"},{"it":"siete","en":"you all are","v":"essere","vb":"essere: to be"},{"it":"faccio","en":"I do, make","v":"fare","vb":"fare: to do, to make"},{"it":"fai","en":"you do, make","v":"fare","vb":"fare: to do, to make"},{"it":"fa","en":"he or she does, makes","v":"fare","vb":"fare: to do, to make"},{"it":"facciamo","en":"we do, make","v":"fare","vb":"fare: to do, to make"},{"it":"fate","en":"you all do, make","v":"fare","vb":"fare: to do, to make"},{"it":"fanno","en":"they do, make","v":"fare","vb":"fare: to do, to make"},{"it":"mi fermo","en":"I stop","v":"fermarsi","vb":"fermarsi: to stop"},{"it":"ti fermi","en":"you stop","v":"fermarsi","vb":"fermarsi: to stop"},{"it":"si ferma","en":"he or she stops","v":"fermarsi","vb":"fermarsi: to stop"},{"it":"ci fermiamo","en":"we stop","v":"fermarsi","vb":"fermarsi: to stop"},{"it":"vi fermate","en":"you all stop","v":"fermarsi","vb":"fermarsi: to stop"},{"it":"si fermano","en":"they stop","v":"fermarsi","vb":"fermarsi: to stop"},{"it":"finisco","en":"I finish","v":"finire","vb":"finire: to finish"},{"it":"finisci","en":"you finish","v":"finire","vb":"finire: to finish"},{"it":"finisce","en":"he or she finishes","v":"finire","vb":"finire: to finish"},{"it":"finiamo","en":"we finish","v":"finire","vb":"finire: to finish"},{"it":"finite","en":"you all finish","v":"finire","vb":"finire: to finish"},{"it":"finiscono","en":"they finish","v":"finire","vb":"finire: to finish"},{"it":"gioco","en":"I play","v":"giocare","vb":"giocare: to play"},{"it":"giochi","en":"you play","v":"giocare","vb":"giocare: to play"},{"it":"gioca","en":"he or she plays","v":"giocare","vb":"giocare: to play"},{"it":"giochiamo","en":"we play","v":"giocare","vb":"giocare: to play"},{"it":"giocate","en":"you all play","v":"giocare","vb":"giocare: to play"},{"it":"giocano","en":"they play","v":"giocare","vb":"giocare: to play"},{"it":"guardo","en":"I watch, look at","v":"guardare","vb":"guardare: to watch, to look"},{"it":"guardi","en":"you watch, look at","v":"guardare","vb":"guardare: to watch, to look"},{"it":"guarda","en":"he or she watches, looks at","v":"guardare","vb":"guardare: to watch, to look"},{"it":"guardiamo","en":"we watch, look at","v":"guardare","vb":"guardare: to watch, to look"},{"it":"guardate","en":"you all watch, look at","v":"guardare","vb":"guardare: to watch, to look"},{"it":"guardano","en":"they watch, look at","v":"guardare","vb":"guardare: to watch, to look"},{"it":"guido","en":"I drive","v":"guidare","vb":"guidare: to drive"},{"it":"guidi","en":"you drive","v":"guidare","vb":"guidare: to drive"},{"it":"guida","en":"he or she drives","v":"guidare","vb":"guidare: to drive"},{"it":"guidiamo","en":"we drive","v":"guidare","vb":"guidare: to drive"},{"it":"guidate","en":"you all drive","v":"guidare","vb":"guidare: to drive"},{"it":"guidano","en":"they drive","v":"guidare","vb":"guidare: to drive"},{"it":"imparo","en":"I learn","v":"imparare","vb":"imparare: to learn"},{"it":"impari","en":"you learn","v":"imparare","vb":"imparare: to learn"},{"it":"impara","en":"he or she learns","v":"imparare","vb":"imparare: to learn"},{"it":"impariamo","en":"we learn","v":"imparare","vb":"imparare: to learn"},{"it":"imparate","en":"you all learn","v":"imparare","vb":"imparare: to learn"},{"it":"imparano","en":"they learn","v":"imparare","vb":"imparare: to learn"},{"it":"incontro","en":"I meet","v":"incontrare","vb":"incontrare: to meet"},{"it":"incontri","en":"you meet","v":"incontrare","vb":"incontrare: to meet"},{"it":"incontra","en":"he or she meets","v":"incontrare","vb":"incontrare: to meet"},{"it":"incontriamo","en":"we meet","v":"incontrare","vb":"incontrare: to meet"},{"it":"incontrate","en":"you all meet","v":"incontrare","vb":"incontrare: to meet"},{"it":"incontrano","en":"they meet","v":"incontrare","vb":"incontrare: to meet"},{"it":"lascio","en":"I leave, let","v":"lasciare","vb":"lasciare: to leave, to let"},{"it":"lasci","en":"you leave, let","v":"lasciare","vb":"lasciare: to leave, to let"},{"it":"lascia","en":"he or she leaves, lets","v":"lasciare","vb":"lasciare: to leave, to let"},{"it":"lasciamo","en":"we leave, let","v":"lasciare","vb":"lasciare: to leave, to let"},{"it":"lasciate","en":"you all leave, let","v":"lasciare","vb":"lasciare: to leave, to let"},{"it":"lasciano","en":"they leave, let","v":"lasciare","vb":"lasciare: to leave, to let"},{"it":"lavo","en":"I wash","v":"lavare","vb":"lavare: to wash"},{"it":"lavi","en":"you wash","v":"lavare","vb":"lavare: to wash"},{"it":"lava","en":"he or she washes","v":"lavare","vb":"lavare: to wash"},{"it":"laviamo","en":"we wash","v":"lavare","vb":"lavare: to wash"},{"it":"lavate","en":"you all wash","v":"lavare","vb":"lavare: to wash"},{"it":"lavano","en":"they wash","v":"lavare","vb":"lavare: to wash"},{"it":"lavoro","en":"I work","v":"lavorare","vb":"lavorare: to work"},{"it":"lavori","en":"you work","v":"lavorare","vb":"lavorare: to work"},{"it":"lavora","en":"he or she works","v":"lavorare","vb":"lavorare: to work"},{"it":"lavoriamo","en":"we work","v":"lavorare","vb":"lavorare: to work"},{"it":"lavorate","en":"you all work","v":"lavorare","vb":"lavorare: to work"},{"it":"lavorano","en":"they work","v":"lavorare","vb":"lavorare: to work"},{"it":"leggo","en":"I read","v":"leggere","vb":"leggere: to read"},{"it":"leggi","en":"you read","v":"leggere","vb":"leggere: to read"},{"it":"legge","en":"he or she reads","v":"leggere","vb":"leggere: to read"},{"it":"leggiamo","en":"we read","v":"leggere","vb":"leggere: to read"},{"it":"leggete","en":"you all read","v":"leggere","vb":"leggere: to read"},{"it":"leggono","en":"they read","v":"leggere","vb":"leggere: to read"},{"it":"mangio","en":"I eat","v":"mangiare","vb":"mangiare: to eat"},{"it":"mangi","en":"you eat","v":"mangiare","vb":"mangiare: to eat"},{"it":"mangia","en":"he or she eats","v":"mangiare","vb":"mangiare: to eat"},{"it":"mangiamo","en":"we eat","v":"mangiare","vb":"mangiare: to eat"},{"it":"mangiate","en":"you all eat","v":"mangiare","vb":"mangiare: to eat"},{"it":"mangiano","en":"they eat","v":"mangiare","vb":"mangiare: to eat"},{"it":"metto","en":"I put","v":"mettere","vb":"mettere: to put"},{"it":"metti","en":"you put","v":"mettere","vb":"mettere: to put"},{"it":"mette","en":"he or she puts","v":"mettere","vb":"mettere: to put"},{"it":"mettiamo","en":"we put","v":"mettere","vb":"mettere: to put"},{"it":"mettete","en":"you all put","v":"mettere","vb":"mettere: to put"},{"it":"mettono","en":"they put","v":"mettere","vb":"mettere: to put"},{"it":"miglioro","en":"I get better","v":"migliorare","vb":"migliorare: to improve"},{"it":"migliori","en":"you get better","v":"migliorare","vb":"migliorare: to improve"},{"it":"migliora","en":"he or she gets better","v":"migliorare","vb":"migliorare: to improve"},{"it":"miglioriamo","en":"we get better","v":"migliorare","vb":"migliorare: to improve"},{"it":"migliorate","en":"you all get better","v":"migliorare","vb":"migliorare: to improve"},{"it":"migliorano","en":"they get better","v":"migliorare","vb":"migliorare: to improve"},{"it":"mostro","en":"I show","v":"mostrare","vb":"mostrare: to show"},{"it":"mostri","en":"you show","v":"mostrare","vb":"mostrare: to show"},{"it":"mostra","en":"he or she shows","v":"mostrare","vb":"mostrare: to show"},{"it":"mostriamo","en":"we show","v":"mostrare","vb":"mostrare: to show"},{"it":"mostrate","en":"you all show","v":"mostrare","vb":"mostrare: to show"},{"it":"mostrano","en":"they show","v":"mostrare","vb":"mostrare: to show"},{"it":"nasco","en":"I am born","v":"nascere","vb":"nascere: to be born"},{"it":"nasci","en":"you are born","v":"nascere","vb":"nascere: to be born"},{"it":"nasce","en":"he or she is born","v":"nascere","vb":"nascere: to be born"},{"it":"nasciamo","en":"we are born","v":"nascere","vb":"nascere: to be born"},{"it":"nascete","en":"you all are born","v":"nascere","vb":"nascere: to be born"},{"it":"nascono","en":"they are born","v":"nascere","vb":"nascere: to be born"},{"it":"ordino","en":"I order","v":"ordinare","vb":"ordinare: to order"},{"it":"ordini","en":"you order","v":"ordinare","vb":"ordinare: to order"},{"it":"ordina","en":"he or she orders","v":"ordinare","vb":"ordinare: to order"},{"it":"ordiniamo","en":"we order","v":"ordinare","vb":"ordinare: to order"},{"it":"ordinate","en":"you all order","v":"ordinare","vb":"ordinare: to order"},{"it":"ordinano","en":"they order","v":"ordinare","vb":"ordinare: to order"},{"it":"pago","en":"I pay","v":"pagare","vb":"pagare: to pay"},{"it":"paghi","en":"you pay","v":"pagare","vb":"pagare: to pay"},{"it":"paga","en":"he or she pays","v":"pagare","vb":"pagare: to pay"},{"it":"paghiamo","en":"we pay","v":"pagare","vb":"pagare: to pay"},{"it":"pagate","en":"you all pay","v":"pagare","vb":"pagare: to pay"},{"it":"pagano","en":"they pay","v":"pagare","vb":"pagare: to pay"},{"it":"parlo","en":"I speak","v":"parlare","vb":"parlare: to speak"},{"it":"parli","en":"you speak","v":"parlare","vb":"parlare: to speak"},{"it":"parla","en":"he or she speaks","v":"parlare","vb":"parlare: to speak"},{"it":"parliamo","en":"we speak","v":"parlare","vb":"parlare: to speak"},{"it":"parlate","en":"you all speak","v":"parlare","vb":"parlare: to speak"},{"it":"parlano","en":"they speak","v":"parlare","vb":"parlare: to speak"},{"it":"parto","en":"I leave (depart)","v":"partire","vb":"partire: to leave"},{"it":"parti","en":"you leave (depart)","v":"partire","vb":"partire: to leave"},{"it":"parte","en":"he or she leaves (departs)","v":"partire","vb":"partire: to leave"},{"it":"partiamo","en":"we leave (depart)","v":"partire","vb":"partire: to leave"},{"it":"partite","en":"you all leave (depart)","v":"partire","vb":"partire: to leave"},{"it":"partono","en":"they leave (depart)","v":"partire","vb":"partire: to leave"},{"it":"passo","en":"I pass, spend (time)","v":"passare","vb":"passare: to pass, to spend time"},{"it":"passi","en":"you pass, spend (time)","v":"passare","vb":"passare: to pass, to spend time"},{"it":"passa","en":"he or she passes, spends (time)","v":"passare","vb":"passare: to pass, to spend time"},{"it":"passiamo","en":"we pass, spend (time)","v":"passare","vb":"passare: to pass, to spend time"},{"it":"passate","en":"you all pass, spend (time)","v":"passare","vb":"passare: to pass, to spend time"},{"it":"passano","en":"they pass, spend (time)","v":"passare","vb":"passare: to pass, to spend time"},{"it":"penso","en":"I think","v":"pensare","vb":"pensare: to think"},{"it":"pensi","en":"you think","v":"pensare","vb":"pensare: to think"},{"it":"pensa","en":"he or she thinks","v":"pensare","vb":"pensare: to think"},{"it":"pensiamo","en":"we think","v":"pensare","vb":"pensare: to think"},{"it":"pensate","en":"you all think","v":"pensare","vb":"pensare: to think"},{"it":"pensano","en":"they think","v":"pensare","vb":"pensare: to think"},{"it":"perdo","en":"I lose","v":"perdere","vb":"perdere: to lose"},{"it":"perdi","en":"you lose","v":"perdere","vb":"perdere: to lose"},{"it":"perde","en":"he or she loses","v":"perdere","vb":"perdere: to lose"},{"it":"perdiamo","en":"we lose","v":"perdere","vb":"perdere: to lose"},{"it":"perdete","en":"you all lose","v":"perdere","vb":"perdere: to lose"},{"it":"perdono","en":"they lose","v":"perdere","vb":"perdere: to lose"},{"it":"porto","en":"I bring, carry","v":"portare","vb":"portare: to bring"},{"it":"porti","en":"you bring, carry","v":"portare","vb":"portare: to bring"},{"it":"porta","en":"he or she brings, carries","v":"portare","vb":"portare: to bring"},{"it":"portiamo","en":"we bring, carry","v":"portare","vb":"portare: to bring"},{"it":"portate","en":"you all bring, carry","v":"portare","vb":"portare: to bring"},{"it":"portano","en":"they bring, carry","v":"portare","vb":"portare: to bring"},{"it":"posso","en":"I can","v":"potere","vb":"potere: can"},{"it":"puoi","en":"you can","v":"potere","vb":"potere: can"},{"it":"può","en":"he or she can","v":"potere","vb":"potere: can"},{"it":"possiamo","en":"we can","v":"potere","vb":"potere: can"},{"it":"potete","en":"you all can","v":"potere","vb":"potere: can"},{"it":"possono","en":"they can","v":"potere","vb":"potere: can"},{"it":"preferisco","en":"I prefer","v":"preferire","vb":"preferire: to prefer"},{"it":"preferisci","en":"you prefer","v":"preferire","vb":"preferire: to prefer"},{"it":"preferisce","en":"he or she prefers","v":"preferire","vb":"preferire: to prefer"},{"it":"preferiamo","en":"we prefer","v":"preferire","vb":"preferire: to prefer"},{"it":"preferite","en":"you all prefer","v":"preferire","vb":"preferire: to prefer"},{"it":"preferiscono","en":"they prefer","v":"preferire","vb":"preferire: to prefer"},{"it":"prendo","en":"I take, have","v":"prendere","vb":"prendere: to take, to have"},{"it":"prendi","en":"you take, have","v":"prendere","vb":"prendere: to take, to have"},{"it":"prende","en":"he or she takes, has","v":"prendere","vb":"prendere: to take, to have"},{"it":"prendiamo","en":"we take, have","v":"prendere","vb":"prendere: to take, to have"},{"it":"prendete","en":"you all take, have","v":"prendere","vb":"prendere: to take, to have"},{"it":"prendono","en":"they take, have","v":"prendere","vb":"prendere: to take, to have"},{"it":"provo","en":"I try","v":"provare","vb":"provare: to try"},{"it":"provi","en":"you try","v":"provare","vb":"provare: to try"},{"it":"prova","en":"he or she tries","v":"provare","vb":"provare: to try"},{"it":"proviamo","en":"we try","v":"provare","vb":"provare: to try"},{"it":"provate","en":"you all try","v":"provare","vb":"provare: to try"},{"it":"provano","en":"they try","v":"provare","vb":"provare: to try"},{"it":"racconto","en":"I tell (a story)","v":"raccontare","vb":"raccontare: to tell a story"},{"it":"racconti","en":"you tell (a story)","v":"raccontare","vb":"raccontare: to tell a story"},{"it":"racconta","en":"he or she tells (a story)","v":"raccontare","vb":"raccontare: to tell a story"},{"it":"raccontiamo","en":"we tell (a story)","v":"raccontare","vb":"raccontare: to tell a story"},{"it":"raccontate","en":"you all tell (a story)","v":"raccontare","vb":"raccontare: to tell a story"},{"it":"raccontano","en":"they tell (a story)","v":"raccontare","vb":"raccontare: to tell a story"},{"it":"resto","en":"I stay","v":"restare","vb":"restare: to stay"},{"it":"resti","en":"you stay","v":"restare","vb":"restare: to stay"},{"it":"resta","en":"he or she stays","v":"restare","vb":"restare: to stay"},{"it":"restiamo","en":"we stay","v":"restare","vb":"restare: to stay"},{"it":"restate","en":"you all stay","v":"restare","vb":"restare: to stay"},{"it":"restano","en":"they stay","v":"restare","vb":"restare: to stay"},{"it":"ricordo","en":"I remember","v":"ricordare","vb":"ricordare: to remember"},{"it":"ricordi","en":"you remember","v":"ricordare","vb":"ricordare: to remember"},{"it":"ricorda","en":"he or she remembers","v":"ricordare","vb":"ricordare: to remember"},{"it":"ricordiamo","en":"we remember","v":"ricordare","vb":"ricordare: to remember"},{"it":"ricordate","en":"you all remember","v":"ricordare","vb":"ricordare: to remember"},{"it":"ricordano","en":"they remember","v":"ricordare","vb":"ricordare: to remember"},{"it":"rido","en":"I laugh","v":"ridere","vb":"ridere: to laugh"},{"it":"ridi","en":"you laugh","v":"ridere","vb":"ridere: to laugh"},{"it":"ride","en":"he or she laughs","v":"ridere","vb":"ridere: to laugh"},{"it":"ridiamo","en":"we laugh","v":"ridere","vb":"ridere: to laugh"},{"it":"ridete","en":"you all laugh","v":"ridere","vb":"ridere: to laugh"},{"it":"ridono","en":"they laugh","v":"ridere","vb":"ridere: to laugh"},{"it":"rispondo","en":"I answer","v":"rispondere","vb":"rispondere: to answer"},{"it":"rispondi","en":"you answer","v":"rispondere","vb":"rispondere: to answer"},{"it":"risponde","en":"he or she answers","v":"rispondere","vb":"rispondere: to answer"},{"it":"rispondiamo","en":"we answer","v":"rispondere","vb":"rispondere: to answer"},{"it":"rispondete","en":"you all answer","v":"rispondere","vb":"rispondere: to answer"},{"it":"rispondono","en":"they answer","v":"rispondere","vb":"rispondere: to answer"},{"it":"so","en":"I know (a fact)","v":"sapere","vb":"sapere: to know a fact"},{"it":"sai","en":"you know (a fact)","v":"sapere","vb":"sapere: to know a fact"},{"it":"sa","en":"he or she knows (a fact)","v":"sapere","vb":"sapere: to know a fact"},{"it":"sappiamo","en":"we know (a fact)","v":"sapere","vb":"sapere: to know a fact"},{"it":"sapete","en":"you all know (a fact)","v":"sapere","vb":"sapere: to know a fact"},{"it":"sanno","en":"they know (a fact)","v":"sapere","vb":"sapere: to know a fact"},{"it":"sbuccio","en":"I peel","v":"sbucciare","vb":"sbucciare: to peel"},{"it":"sbucci","en":"you peel","v":"sbucciare","vb":"sbucciare: to peel"},{"it":"sbuccia","en":"he or she peels","v":"sbucciare","vb":"sbucciare: to peel"},{"it":"sbucciamo","en":"we peel","v":"sbucciare","vb":"sbucciare: to peel"},{"it":"sbucciate","en":"you all peel","v":"sbucciare","vb":"sbucciare: to peel"},{"it":"sbucciano","en":"they peel","v":"sbucciare","vb":"sbucciare: to peel"},{"it":"scelgo","en":"I choose","v":"scegliere","vb":"scegliere: to choose"},{"it":"scegli","en":"you choose","v":"scegliere","vb":"scegliere: to choose"},{"it":"sceglie","en":"he or she chooses","v":"scegliere","vb":"scegliere: to choose"},{"it":"scegliamo","en":"we choose","v":"scegliere","vb":"scegliere: to choose"},{"it":"scegliete","en":"you all choose","v":"scegliere","vb":"scegliere: to choose"},{"it":"scelgono","en":"they choose","v":"scegliere","vb":"scegliere: to choose"},{"it":"scendo","en":"I get off, go down","v":"scendere","vb":"scendere: to get off"},{"it":"scendi","en":"you get off, go down","v":"scendere","vb":"scendere: to get off"},{"it":"scende","en":"he or she gets off, goes down","v":"scendere","vb":"scendere: to get off"},{"it":"scendiamo","en":"we get off, go down","v":"scendere","vb":"scendere: to get off"},{"it":"scendete","en":"you all get off, go down","v":"scendere","vb":"scendere: to get off"},{"it":"scendono","en":"they get off, go down","v":"scendere","vb":"scendere: to get off"},{"it":"scrivo","en":"I write","v":"scrivere","vb":"scrivere: to write"},{"it":"scrivi","en":"you write","v":"scrivere","vb":"scrivere: to write"},{"it":"scrive","en":"he or she writes","v":"scrivere","vb":"scrivere: to write"},{"it":"scriviamo","en":"we write","v":"scrivere","vb":"scrivere: to write"},{"it":"scrivete","en":"you all write","v":"scrivere","vb":"scrivere: to write"},{"it":"scrivono","en":"they write","v":"scrivere","vb":"scrivere: to write"},{"it":"mi siedo","en":"I sit down","v":"sedersi","vb":"sedersi: to sit down"},{"it":"ti siedi","en":"you sit down","v":"sedersi","vb":"sedersi: to sit down"},{"it":"si siede","en":"he or she sits down","v":"sedersi","vb":"sedersi: to sit down"},{"it":"ci sediamo","en":"we sit down","v":"sedersi","vb":"sedersi: to sit down"},{"it":"vi sedete","en":"you all sit down","v":"sedersi","vb":"sedersi: to sit down"},{"it":"si siedono","en":"they sit down","v":"sedersi","vb":"sedersi: to sit down"},{"it":"sembro","en":"I seem","v":"sembrare","vb":"sembrare: to seem"},{"it":"sembri","en":"you seem","v":"sembrare","vb":"sembrare: to seem"},{"it":"sembra","en":"he or she seems","v":"sembrare","vb":"sembrare: to seem"},{"it":"sembriamo","en":"we seem","v":"sembrare","vb":"sembrare: to seem"},{"it":"sembrate","en":"you all seem","v":"sembrare","vb":"sembrare: to seem"},{"it":"sembrano","en":"they seem","v":"sembrare","vb":"sembrare: to seem"},{"it":"sento","en":"I hear, feel","v":"sentire","vb":"sentire: to hear, to feel"},{"it":"senti","en":"you hear, feel","v":"sentire","vb":"sentire: to hear, to feel"},{"it":"sente","en":"he or she hears, feels","v":"sentire","vb":"sentire: to hear, to feel"},{"it":"sentiamo","en":"we hear, feel","v":"sentire","vb":"sentire: to hear, to feel"},{"it":"sentite","en":"you all hear, feel","v":"sentire","vb":"sentire: to hear, to feel"},{"it":"sentono","en":"they hear, feel","v":"sentire","vb":"sentire: to hear, to feel"},{"it":"servo","en":"I serve","v":"servire","vb":"servire: to need, to be useful"},{"it":"servi","en":"you serve","v":"servire","vb":"servire: to need, to be useful"},{"it":"serve","en":"he or she serves (also: is needed)","v":"servire","vb":"servire: to need, to be useful"},{"it":"serviamo","en":"we serve","v":"servire","vb":"servire: to need, to be useful"},{"it":"servite","en":"you all serve","v":"servire","vb":"servire: to need, to be useful"},{"it":"servono","en":"they serve","v":"servire","vb":"servire: to need, to be useful"},{"it":"spero","en":"I hope","v":"sperare","vb":"sperare: to hope"},{"it":"speri","en":"you hope","v":"sperare","vb":"sperare: to hope"},{"it":"spera","en":"he or she hopes","v":"sperare","vb":"sperare: to hope"},{"it":"speriamo","en":"we hope","v":"sperare","vb":"sperare: to hope"},{"it":"sperate","en":"you all hope","v":"sperare","vb":"sperare: to hope"},{"it":"sperano","en":"they hope","v":"sperare","vb":"sperare: to hope"},{"it":"spiego","en":"I explain","v":"spiegare","vb":"spiegare: to explain"},{"it":"spieghi","en":"you explain","v":"spiegare","vb":"spiegare: to explain"},{"it":"spiega","en":"he or she explains","v":"spiegare","vb":"spiegare: to explain"},{"it":"spieghiamo","en":"we explain","v":"spiegare","vb":"spiegare: to explain"},{"it":"spiegate","en":"you all explain","v":"spiegare","vb":"spiegare: to explain"},{"it":"spiegano","en":"they explain","v":"spiegare","vb":"spiegare: to explain"},{"it":"sto","en":"I am (how or where)","v":"stare","vb":"stare: to be, to stay"},{"it":"stai","en":"you are (how or where)","v":"stare","vb":"stare: to be, to stay"},{"it":"sta","en":"he or she is (how or where)","v":"stare","vb":"stare: to be, to stay"},{"it":"stiamo","en":"we are (how or where)","v":"stare","vb":"stare: to be, to stay"},{"it":"state","en":"you all are (how or where)","v":"stare","vb":"stare: to be, to stay"},{"it":"stanno","en":"they are (how or where)","v":"stare","vb":"stare: to be, to stay"},{"it":"studio","en":"I study","v":"studiare","vb":"studiare: to study"},{"it":"studi","en":"you study","v":"studiare","vb":"studiare: to study"},{"it":"studia","en":"he or she studies","v":"studiare","vb":"studiare: to study"},{"it":"studiamo","en":"we study","v":"studiare","vb":"studiare: to study"},{"it":"studiate","en":"you all study","v":"studiare","vb":"studiare: to study"},{"it":"studiano","en":"they study","v":"studiare","vb":"studiare: to study"},{"it":"taglio","en":"I cut","v":"tagliare","vb":"tagliare: to cut"},{"it":"tagli","en":"you cut","v":"tagliare","vb":"tagliare: to cut"},{"it":"taglia","en":"he or she cuts","v":"tagliare","vb":"tagliare: to cut"},{"it":"tagliamo","en":"we cut","v":"tagliare","vb":"tagliare: to cut"},{"it":"tagliate","en":"you all cut","v":"tagliare","vb":"tagliare: to cut"},{"it":"tagliano","en":"they cut","v":"tagliare","vb":"tagliare: to cut"},{"it":"torno","en":"I come back","v":"tornare","vb":"tornare: to come back"},{"it":"torni","en":"you come back","v":"tornare","vb":"tornare: to come back"},{"it":"torna","en":"he or she comes back","v":"tornare","vb":"tornare: to come back"},{"it":"torniamo","en":"we come back","v":"tornare","vb":"tornare: to come back"},{"it":"tornate","en":"you all come back","v":"tornare","vb":"tornare: to come back"},{"it":"tornano","en":"they come back","v":"tornare","vb":"tornare: to come back"},{"it":"mi trasferisco","en":"I move (to a new home)","v":"trasferirsi","vb":"trasferirsi: to move to a new place"},{"it":"ti trasferisci","en":"you move (to a new home)","v":"trasferirsi","vb":"trasferirsi: to move to a new place"},{"it":"si trasferisce","en":"he or she moves (to a new home)","v":"trasferirsi","vb":"trasferirsi: to move to a new place"},{"it":"ci trasferiamo","en":"we move (to a new home)","v":"trasferirsi","vb":"trasferirsi: to move to a new place"},{"it":"vi trasferite","en":"you all move (to a new home)","v":"trasferirsi","vb":"trasferirsi: to move to a new place"},{"it":"si trasferiscono","en":"they move (to a new home)","v":"trasferirsi","vb":"trasferirsi: to move to a new place"},{"it":"trovo","en":"I find","v":"trovare","vb":"trovare: to find"},{"it":"trovi","en":"you find","v":"trovare","vb":"trovare: to find"},{"it":"trova","en":"he or she finds","v":"trovare","vb":"trovare: to find"},{"it":"troviamo","en":"we find","v":"trovare","vb":"trovare: to find"},{"it":"trovate","en":"you all find","v":"trovare","vb":"trovare: to find"},{"it":"trovano","en":"they find","v":"trovare","vb":"trovare: to find"},{"it":"uso","en":"I use","v":"usare","vb":"usare: to use"},{"it":"usi","en":"you use","v":"usare","vb":"usare: to use"},{"it":"usa","en":"he or she uses","v":"usare","vb":"usare: to use"},{"it":"usiamo","en":"we use","v":"usare","vb":"usare: to use"},{"it":"usate","en":"you all use","v":"usare","vb":"usare: to use"},{"it":"usano","en":"they use","v":"usare","vb":"usare: to use"},{"it":"esco","en":"I go out","v":"uscire","vb":"uscire: to go out"},{"it":"esci","en":"you go out","v":"uscire","vb":"uscire: to go out"},{"it":"esce","en":"he or she goes out","v":"uscire","vb":"uscire: to go out"},{"it":"usciamo","en":"we go out","v":"uscire","vb":"uscire: to go out"},{"it":"uscite","en":"you all go out","v":"uscire","vb":"uscire: to go out"},{"it":"escono","en":"they go out","v":"uscire","vb":"uscire: to go out"},{"it":"vedo","en":"I see","v":"vedere","vb":"vedere: to see"},{"it":"vedi","en":"you see","v":"vedere","vb":"vedere: to see"},{"it":"vede","en":"he or she sees","v":"vedere","vb":"vedere: to see"},{"it":"vediamo","en":"we see","v":"vedere","vb":"vedere: to see"},{"it":"vedete","en":"you all see","v":"vedere","vb":"vedere: to see"},{"it":"vedono","en":"they see","v":"vedere","vb":"vedere: to see"},{"it":"vendo","en":"I sell","v":"vendere","vb":"vendere: to sell"},{"it":"vendi","en":"you sell","v":"vendere","vb":"vendere: to sell"},{"it":"vende","en":"he or she sells","v":"vendere","vb":"vendere: to sell"},{"it":"vendiamo","en":"we sell","v":"vendere","vb":"vendere: to sell"},{"it":"vendete","en":"you all sell","v":"vendere","vb":"vendere: to sell"},{"it":"vendono","en":"they sell","v":"vendere","vb":"vendere: to sell"},{"it":"vengo","en":"I come","v":"venire","vb":"venire: to come"},{"it":"vieni","en":"you come","v":"venire","vb":"venire: to come"},{"it":"viene","en":"he or she comes","v":"venire","vb":"venire: to come"},{"it":"veniamo","en":"we come","v":"venire","vb":"venire: to come"},{"it":"venite","en":"you all come","v":"venire","vb":"venire: to come"},{"it":"vengono","en":"they come","v":"venire","vb":"venire: to come"},{"it":"viaggio","en":"I travel","v":"viaggiare","vb":"viaggiare: to travel"},{"it":"viaggi","en":"you travel","v":"viaggiare","vb":"viaggiare: to travel"},{"it":"viaggia","en":"he or she travels","v":"viaggiare","vb":"viaggiare: to travel"},{"it":"viaggiamo","en":"we travel","v":"viaggiare","vb":"viaggiare: to travel"},{"it":"viaggiate","en":"you all travel","v":"viaggiare","vb":"viaggiare: to travel"},{"it":"viaggiano","en":"they travel","v":"viaggiare","vb":"viaggiare: to travel"},{"it":"visito","en":"I visit","v":"visitare","vb":"visitare: to visit"},{"it":"visiti","en":"you visit","v":"visitare","vb":"visitare: to visit"},{"it":"visita","en":"he or she visits","v":"visitare","vb":"visitare: to visit"},{"it":"visitiamo","en":"we visit","v":"visitare","vb":"visitare: to visit"},{"it":"visitate","en":"you all visit","v":"visitare","vb":"visitare: to visit"},{"it":"visitano","en":"they visit","v":"visitare","vb":"visitare: to visit"},{"it":"vivo","en":"I live","v":"vivere","vb":"vivere: to live"},{"it":"vivi","en":"you live","v":"vivere","vb":"vivere: to live"},{"it":"vive","en":"he or she lives","v":"vivere","vb":"vivere: to live"},{"it":"viviamo","en":"we live","v":"vivere","vb":"vivere: to live"},{"it":"vivete","en":"you all live","v":"vivere","vb":"vivere: to live"},{"it":"vivono","en":"they live","v":"vivere","vb":"vivere: to live"},{"it":"voglio","en":"I want","v":"volere","vb":"volere: to want"},{"it":"vuoi","en":"you want","v":"volere","vb":"volere: to want"},{"it":"vuole","en":"he or she wants","v":"volere","vb":"volere: to want"},{"it":"vogliamo","en":"we want","v":"volere","vb":"volere: to want"},{"it":"volete","en":"you all want","v":"volere","vb":"volere: to want"},{"it":"vogliono","en":"they want","v":"volere","vb":"volere: to want"}];
+  var vb = {}, vbDays = {}, vbRef = null, vbDirty = false, vbSaving = false, vbTimer = null, vbRound = null, vbUndo = [], vbFlipped = false;
+  var vbMix = { 'new': 6, hard: 3, close: 2, known: 1 };
+  try {
+    var sm0 = JSON.parse(localStorage.getItem('vb-mix') || 'null');
+    if (sm0) ['new', 'hard', 'close', 'known'].forEach(function (k) { var v = parseInt(sm0[k], 10); if (v >= 0 && v <= 50) vbMix[k] = v; });
+  } catch (e) {}
+  function vbTotal() { return vbMix['new'] + vbMix.hard + vbMix.close + vbMix.known; }
+  function vbEntry(it) { return vb[it] || { h: '', t: 0, r: 0, s: 0 }; }
+  // This session: active time (gaps over 2 minutes don't count) and cards; a 30-minute break starts a new session
+  var vbSess = { secs: 0, cards: 0, last: 0 };
+  function vbSessTick() {
+    var now = Date.now();
+    if (vbSess.last && now - vbSess.last > 30 * 60000) vbSess = { secs: 0, cards: 0, last: 0 };
+    if (vbSess.last && now - vbSess.last <= 120000) vbSess.secs += (now - vbSess.last) / 1000;
+    vbSess.last = now;
+  }
+  function vbNorm(x) {
+    if (!x || typeof x.h !== 'string' || /[^01]/.test(x.h)) return null;
+    return { h: x.h.slice(-20), t: num(x.t), r: num(x.r), s: num(x.s) };
+  }
+  function vbLevel(it) {
+    var h = vbEntry(it).h;
+    if (!h) return 'new';
+    // Known = 2 of the last 3 tries right, and the last one right (his rule for verb forms, Dec 20)
+    var last = h.slice(-3), right = 0;
+    for (var i = 0; i < last.length; i++) if (last.charAt(i) === '1') right++;
+    if (right >= 2 && h.slice(-1) === '1') return 'known';
+    return right / last.length < 0.5 ? 'hard' : 'close';
+  }
+  function vbLocalSave() {
+    try {
+      localStorage.setItem('vb-stats', JSON.stringify(vb));
+      localStorage.setItem('vb-days', JSON.stringify(vbDays));
+      localStorage.setItem('vb-dirty', vbDirty ? '1' : '');
+    } catch (e) {}
+  }
+  function vbMergeRemote(data) {
+    arr(data && data.words).forEach(function (x) {
+      var n = vbNorm(x); if (!n || !x.it) return;
+      if (!vb[x.it] || n.t > vb[x.it].t) vb[x.it] = n;
+    });
+    arr(data && data.days).forEach(function (x) { if (x && x.d) vbDays[x.d] = Math.max(vbDays[x.d] || 0, num(x.n)); });
+  }
+  function vbPush() {
+    if (!vbDirty || !vbRef || vbSaving) return;
+    vbSaving = true;
+    tmo(vbRef.get()).then(function (snap) {
+      if (snap.exists) vbMergeRemote(snap.data() || {});
+      var words = Object.keys(vb).map(function (k) { var e = vb[k]; return { it: k, h: e.h, t: e.t, r: e.r, s: e.s }; });
+      var days = Object.keys(vbDays).sort().map(function (k) { return { d: k, n: vbDays[k] }; });
+      return tmo(vbRef.set({ words: words, days: days, updated: new Date().toISOString() }), 15000);
+    }).then(function () { vbSaving = false; vbDirty = false; vbLocalSave(); $('vb-save').textContent = ''; },
+      function () { vbSaving = false; $('vb-save').textContent = 'Saved on this phone. It goes to your account when you are back online.'; });
+  }
+  function vbQueueSave() { if (vbTimer) clearTimeout(vbTimer); vbTimer = setTimeout(function () { vbTimer = null; vbPush(); }, 800); }
+  window.addEventListener('online', function () { vbPush(); });
+  setInterval(function () { if (navigator.onLine !== false) vbPush(); }, 60000);
+  function vbInit(db) {
+    try {
+      var l = JSON.parse(localStorage.getItem('vb-stats') || 'null');
+      if (l && typeof l === 'object') Object.keys(l).forEach(function (k) { var n = vbNorm(l[k]); if (n && (!vb[k] || n.t > vb[k].t)) vb[k] = n; });
+      var dl = JSON.parse(localStorage.getItem('vb-days') || 'null');
+      if (dl && typeof dl === 'object') Object.keys(dl).forEach(function (k) { vbDays[k] = Math.max(vbDays[k] || 0, num(dl[k])); });
+      vbDirty = vbDirty || localStorage.getItem('vb-dirty') === '1';
+    } catch (e) {}
+    vbRvInit(db);
+    if (!db) { vbRefresh(); return; }
+    vbRef = db.doc('verb/stats');
+    tmo(vbRef.get()).then(function (snap) {
+      if (snap.exists) { bkSave(db, 'verb', snap.data()); vbMergeRemote(snap.data() || {}); }
+      vbLocalSave(); vbRefresh();
+      if (vbDirty) vbPush();
+    }, function () { vbRefresh(); });
+  }
+  // Forms locked in (Real check: verbs) leave the Verbs cards
+  function vbWords() { return VERB_FORMS.filter(function (w) { return !vbkLocked(w.it); }); }
+  // Just the meaning: drop the examples in brackets, like "what, that (che cosa? ...)",
+  // but keep short notes like "(for machines)" or "(polite)" (5 words or fewer, no commas or question marks)
+  function sdPlain(en) {
+    var t = String(en || ''), prev;
+    do {
+      prev = t;
+      t = t.replace(/\s*\(([^()]*)\)/g, function (m, inner) {
+        return (/[,?\/:;]/.test(inner) || inner.trim().split(/\s+/).length > 5) ? '' : m;
+      });
+    } while (t !== prev);
+    return t.replace(/\s+/g, ' ').trim();
+  }
+  function vbBuild() {
+    var lv = { hard: [], close: [], 'new': [], known: [] };
+    vbWords().forEach(function (w) { lv[vbLevel(w.it)].push(w); });
+    lv.hard = shuffle(lv.hard); lv.close = shuffle(lv.close); lv['new'] = shuffle(lv['new']);
+    lv.known.sort(function (a, b) { return vbEntry(a.it).s - vbEntry(b.it).s; });
+    var total = vbTotal(), out = [], used = {};
+    function take(k, n) { lv[k].forEach(function (w) { if (n > 0 && !used[w.it]) { used[w.it] = 1; out.push(w); n--; } }); }
+    ['hard', 'close', 'new', 'known'].forEach(function (k) { take(k, vbMix[k]); });
+    // Top up from the learning levels first, then known words
+    ['hard', 'close', 'new', 'known'].forEach(function (k) { take(k, total - out.length); });
+    return shuffle(out);
+  }
+  function vbCounts() {
+    var c = { learn: 0, 'new': 0, known: 0, total: 0 };
+    vbWords().forEach(function (w) { var l = vbLevel(w.it); c.total++; if (l === 'known') c.known++; else { c.learn++; if (l === 'new') c['new']++; } });
+    return c;
+  }
+  function vbRefresh() {
+    if (!vb || !$('view-verbs')) return;
+    var c = vbCounts();
+    $('vb-n-learn').textContent = c.learn;
+    $('vb-n-new').textContent = c['new'];
+    $('vb-n-known').textContent = c.known;
+    var av = { 'new': 0, hard: 0, close: 0, known: 0 };
+    vbWords().forEach(function (w) { av[vbLevel(w.it)]++; });
+    ['new', 'hard', 'close', 'known'].forEach(function (k) {
+      $('vb-m-' + k).textContent = vbMix[k];
+      $('vb-av-' + k).textContent = av[k] + (k === 'known' ? ' known' : ' waiting');
+    });
+    $('vb-total').textContent = vbTotal() + ' cards per round';
+    var dn = vbDays[today()] || 0;
+    var t = $('vb-today'); clear(t);
+    t.appendChild(document.createTextNode('Today: ' + dn + (dn === 1 ? ' verb card' : ' verb cards')));
+    if (vbSess.cards) {
+      var m = Math.floor(vbSess.secs / 60), sec = Math.floor(vbSess.secs % 60);
+      var tx = m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m + 'm ' + ('0' + sec).slice(-2) + 's';
+      t.appendChild(el('span', '', 'This session: ' + tx + '  ·  ' + vbSess.cards + (vbSess.cards === 1 ? ' card' : ' cards')));
+    }
+    var inRound = !!(vbRound && !vbRound.done);
+    vbRvRefresh(inRound);
+    $('vb-setup').hidden = inRound || !!(vbRound && vbRound.done);
+    $('vb-active').hidden = !inRound;
+    $('vb-result').hidden = !(vbRound && vbRound.done);
+    $('vb-start').disabled = !c.total || !vbTotal();
+    $('vb-note').textContent = !c.total ? 'Loading your verbs…' : (!window.speechSynthesis ? "This device can't play words aloud here." : '');
+    $('vb-undo').disabled = !vbUndo.length;
+    if (typeof vbkRefresh === 'function') vbkRefresh();
+  }
+  function vbFlip(on, instant) {
+    var card = $('vb-card');
+    vbFlipped = on;
+    if (instant) card.classList.add('noanim');
+    card.classList.toggle('flipped', on);
+    card.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (instant) { void card.offsetWidth; card.classList.remove('noanim'); }
+  }
+  function vbShow() {
+    if (!vbRound || vbRound.done) { vbRefresh(); return; }
+    var w = vbRound.queue[0];
+    $('vb-q').textContent = w.it;
+    $('vb-it').textContent = w.it;
+    $('vb-en').textContent = w.en;
+    $('vb-base').textContent = w.vb;
+    var again = !!vbRound.seen[w.it];
+    $('vb-tag').textContent = '';
+    if (again) $('vb-tag').appendChild(el('span', 'fc-tag', 'Again'));
+    var done = Object.keys(vbRound.seen).length;
+    $('vb-pos').textContent = (again ? done : done + 1) + ' of ' + vbRound.total;
+    vbFlip(false, true);
+    prSpeak(w.it, 0.85);
+    $('vb-card').setAttribute('aria-label', w.it + '. Say what it means, then tap to check.');
+    vbRefresh();
+  }
+  function vbStart(repeat, custom) {
+    var morning = !!custom || !!(repeat && vbRound && vbRound.morning);
+    var words = custom ? custom : (repeat && vbRound ? shuffle(vbRound.words.slice()) : vbBuild());
+    if (!words.length) return;
+    var before = {};
+    words.forEach(function (w) { before[w.it] = vbLevel(w.it) === 'known'; });
+    vbRound = { queue: words.slice(), words: words.slice(), seen: {}, first: {}, total: words.length, before: before, done: false, morning: morning };
+    vbUndo = [];
+    tmTick('fc');
+    vbSessTick();
+    vbShow();
+    $('vb-card').focus();
+  }
+  function vbRecord(it, ok) {
+    var e = vbEntry(it);
+    vb[it] = { h: (e.h + (ok ? '1' : '0')).slice(-20), t: e.t + 1, r: e.r + (ok ? 1 : 0), s: Date.now() };
+    var d = today();
+    vbDays[d] = (vbDays[d] || 0) + 1;
+    vbDirty = true; vbLocalSave(); vbQueueSave();
+  }
+  function vbAnswer(ok) {
+    tmTick('fc');
+    vbSessTick();
+    if (!vbRound || vbRound.done) return;
+    var w = vbRound.queue.shift(), it = w.it, first = !vbRound.seen[it], pos = -1;
+    var prev = vb[it] ? JSON.parse(JSON.stringify(vb[it])) : null;
+    if (first) { vbRound.seen[it] = 1; vbRound.first[it] = ok; vbRecord(it, ok); }
+    vbSess.cards++;
+    if (!ok) {
+      // A missed word comes back a few cards later, at a random spot
+      var len = vbRound.queue.length, min = Math.min(3, len);
+      pos = min + Math.floor(Math.random() * (len - min + 1));
+      vbRound.queue.splice(pos, 0, w);
+    }
+    vbUndo.push({ w: w, ok: ok, first: first, prev: prev, day: today(), pos: pos });
+    if (!vbRound.queue.length) vbFinish(); else vbShow();
+  }
+  function vbUndoLast() {
+    var u = vbUndo.pop();
+    if (!u || !vbRound) return;
+    if (u.pos >= 0) vbRound.queue.splice(u.pos, 1);
+    vbRound.queue.unshift(u.w);
+    if (u.first) {
+      delete vbRound.seen[u.w.it]; delete vbRound.first[u.w.it];
+      if (u.prev) vb[u.w.it] = u.prev; else delete vb[u.w.it];
+      if (vbDays[u.day]) vbDays[u.day]--;
+      if (!vbDays[u.day]) delete vbDays[u.day];
+      vbDirty = true; vbLocalSave(); vbQueueSave();
+    }
+    vbRound.done = false;
+    vbShow();
+  }
+  function vbFinish() {
+    tmStop('fc');
+    vbRound.done = true;
+    var keys = Object.keys(vbRound.first);
+    var right = keys.filter(function (k) { return vbRound.first[k]; }).length;
+    var newKnown = keys.filter(function (k) { return !vbRound.before[k] && vbLevel(k) === 'known'; }).length;
+    var msg = right + ' of ' + keys.length + ' right the first time.';
+    if (vbRound.morning && !vbRv.days[today()]) {
+      vbRv.days[today()] = { d: today(), at: Date.now(), n: keys.length, right: right };
+      vbRvDirty = true; vbRvSave(); vbRvPush();
+      msg = 'Morning review done! ' + msg;
+    }
+    if (newKnown) msg += ' ' + newKnown + (newKnown === 1 ? ' form is' : ' forms are') + ' now known.';
+    $('vb-result-text').textContent = msg;
+    var ul = $('vb-missed'); clear(ul);
+    vbRound.words.filter(function (w) { return vbRound.first[w.it] === false; }).forEach(function (w) {
+      var li = el('li'); var i = el('span', 'it', w.it); i.lang = 'it';
+      li.appendChild(i); li.appendChild(el('span', 'en', sdPlain(w.en))); ul.appendChild(li);
+    });
+    ul.hidden = !ul.children.length;
+    vbRefresh();
+    vbPush();
+  }
+  function vbEnd() {
+    if (!vbRound) return;
+    if (Object.keys(vbRound.first).length) vbFinish(); else { vbRound = null; vbRefresh(); }
+  }
+  $('vb-start').addEventListener('click', function () { vbStart(false); });
+  $('vb-again').addEventListener('click', function () { vbStart(false); });
+  $('vb-repeat').addEventListener('click', function () { vbStart(true); });
+  $('vb-setup-btn').addEventListener('click', function () { vbRound = null; vbUndo = []; vbRefresh(); $('vb-setup').scrollIntoView({ block: 'start' }); });
+  $('vb-got').addEventListener('click', function () { vbAnswer(true); });
+  $('vb-miss').addEventListener('click', function () { vbAnswer(false); });
+  $('vb-undo').addEventListener('click', vbUndoLast);
+  $('vb-end').addEventListener('click', vbEnd);
+  $('vb-card').addEventListener('click', function () { tmTick('fc'); vbSessTick(); if (vbRound && !vbRound.done) vbFlip(!vbFlipped, false); });
+  $('vb-say').addEventListener('click', function () { tmTick('fc'); if (vbRound && vbRound.queue[0]) prSpeak(vbRound.queue[0].it, 0.85); });
+  $('vb-say-slow').addEventListener('click', function () { tmTick('fc'); if (vbRound && vbRound.queue[0]) prSpeak(vbRound.queue[0].it, 0.55); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-vblv]'), function (b) {
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-vblv');
+      vbMix[k] = Math.max(0, Math.min(50, vbMix[k] + parseInt(b.getAttribute('data-d'), 10)));
+      try { localStorage.setItem('vb-mix', JSON.stringify(vbMix)); } catch (e) {}
+      vbRefresh();
+    });
+  });
+
+  // ----- Real check: verbs (Verbs tab): every verb form twice; saved in check/verb as { it, a, s, r, p }.
+  // Locked in leaves the Verbs cards; Almost and Start over go back into them (as Almost or Hard).
+  var vbk = {}, vbkRef = null, vbkDirty = false, vbkSaving = false, vbkTimer = null, vbkRun = null, vbkUndoList = [], vbkFlipped = false;
+  // No wait between the two checks (his choice, Nov 25); first checks for every word still come before any second check
+  var VBK_GAP = 0;
+  function vbkEntry(it) { return vbk[it] || { a: '', s: 0, r: 0 }; }
+  function vbkNorm(x) {
+    if (!x || typeof x.a !== 'string' || /[^01]/.test(x.a)) return null;
+    var o = { a: x.a.slice(0, 2), s: num(x.s), r: num(x.r) };
+    if (typeof x.p === 'string') o.p = x.p;
+    return o;
+  }
+  // A later check round wins, then more answers, then the newer one
+  function vbkBetter(a, b) {
+    if (!b) return true;
+    if (num(a.r) !== num(b.r)) return num(a.r) > num(b.r);
+    return a.a.length > b.a.length || (a.a.length === b.a.length && a.s > b.s);
+  }
+  function vbkLocked(it) { var e = vbk && vbk[it]; return !!(e && e.a === '11'); }
+  function vbkLocalSave() {
+    try { localStorage.setItem('vbk-stats', JSON.stringify(vbk)); localStorage.setItem('vbk-dirty', vbkDirty ? '1' : ''); } catch (e) {}
+  }
+  function vbkPush() {
+    if (!vbkDirty || !vbkRef || vbkSaving) return;
+    vbkSaving = true;
+    tmo(vbkRef.get()).then(function (snap) {
+      if (snap.exists) arr((snap.data() || {}).words).forEach(function (x) {
+        var n = vbkNorm(x); if (n && x.it && vbkBetter(n, vbk[x.it])) vbk[x.it] = n;
+      });
+      var list = Object.keys(vbk).map(function (k) { var o = { it: k, a: vbk[k].a, s: vbk[k].s, r: num(vbk[k].r) }; if (vbk[k].p) o.p = vbk[k].p; return o; });
+      return tmo(vbkRef.set({ words: list, updated: new Date().toISOString() }), 15000);
+    }).then(function () { vbkSaving = false; vbkDirty = false; vbkLocalSave(); }, function () { vbkSaving = false; });
+  }
+  function vbkQueueSave() { if (vbkTimer) clearTimeout(vbkTimer); vbkTimer = setTimeout(function () { vbkTimer = null; vbkPush(); }, 800); }
+  window.addEventListener('online', function () { vbkPush(); });
+  function vbkInit(db) {
+    try {
+      var l = JSON.parse(localStorage.getItem('vbk-stats') || 'null');
+      if (l && typeof l === 'object') Object.keys(l).forEach(function (k) { var n = vbkNorm(l[k]); if (n && vbkBetter(n, vbk[k])) vbk[k] = n; });
+      vbkDirty = vbkDirty || localStorage.getItem('vbk-dirty') === '1';
+    } catch (e) {}
+    if (!db) return;
+    vbkRef = db.doc('check/verb');
+    tmo(vbkRef.get()).then(function (snap) {
+      if (snap.exists) {
+        bkSave(db, 'checkverb', snap.data());
+        arr((snap.data() || {}).words).forEach(function (x) {
+          var n = vbkNorm(x); if (!n || !x.it) return;
+          if (vbkBetter(n, vbk[x.it])) vbk[x.it] = n; else if (vbk[x.it].a !== n.a || num(vbk[x.it].r) !== n.r) vbkDirty = true;
+        });
+      }
+      vbkLocalSave();
+      vbRefresh();
+      if (vbkDirty) vbkPush();
+    }, function () {});
+  }
+  function vbkWords() {
+    var seen = {}, out = [];
+    VERB_FORMS.forEach(function (w) { if (w && w.it && !seen[w.it]) { seen[w.it] = 1; out.push(w); } });
+    return out;
+  }
+  function vbkPools() {
+    var p = { lock: [], close: [], redo: [], onceRight: [], onceMissed: [], none: [], ready: 0, nextAt: 0 };
+    var now = Date.now();
+    vbkWords().forEach(function (w) {
+      var e = vbkEntry(w.it);
+      if (e.a.length >= 2) p[e.a === '11' ? 'lock' : (e.a === '00' ? 'redo' : 'close')].push(w);
+      else if (e.a.length === 1) {
+        p[e.a === '1' ? 'onceRight' : 'onceMissed'].push(w);
+        if (now - e.s >= VBK_GAP) p.ready++;
+        else if (!p.nextAt || e.s + VBK_GAP < p.nextAt) p.nextAt = e.s + VBK_GAP;
+      } else p.none.push(w);
+    });
+    return p;
+  }
+  function vbkQueue() {
+    var now = Date.now(), first = [], second = [];
+    vbkWords().forEach(function (w) {
+      var e = vbkEntry(w.it);
+      if (!e.a.length) first.push(w);
+      else if (e.a.length === 1 && now - e.s >= VBK_GAP) second.push(w);
+    });
+    second.sort(function (x, y) { return vbkEntry(x.it).s - vbkEntry(y.it).s; });
+    return shuffle(first).concat(second);
+  }
+  function vbkWhen(t) {
+    var m = Math.max(1, Math.round((t - Date.now()) / 60000));
+    return m < 60 ? m + (m === 1 ? ' minute' : ' minutes') : Math.round(m / 60) + (Math.round(m / 60) === 1 ? ' hour' : ' hours');
+  }
+  // The latest check-again round (r = 1 is the second round, and so on) and how it's going
+  function vbkRoundInfo() {
+    var maxR = 0;
+    Object.keys(vbk).forEach(function (k) { if (num(vbk[k].r) > maxR) maxR = num(vbk[k].r); });
+    if (!maxR) return null;
+    var o = { n: maxR + 1, lock: [], close: [], redo: [], left: 0, total: 0 };
+    vbkWords().forEach(function (w) {
+      var e = vbkEntry(w.it);
+      if (num(e.r) !== maxR) return;
+      o.total++;
+      if (e.a.length < 2) o.left++;
+      else o[e.a === '11' ? 'lock' : (e.a === '00' ? 'redo' : 'close')].push(w);
+    });
+    return o;
+  }
+  // Words waiting for another check: Almost or Start over, not in the Later pile
+  function vbkRedoWords() {
+    return vbkWords().filter(function (w) { var e = vbkEntry(w.it); return e.a.length >= 2 && e.a !== '11'; });
+  }
+  function vbkRefresh() {
+    if (!vbk || !$('vbk-sec')) return;
+    var p = vbkPools();
+    var ri = vbkRoundInfo();
+    $('vbk-round').hidden = !ri;
+    if (ri) $('vbk-round').textContent = 'This round: ' + ri.lock.length + ' of ' + ri.total + ' locked in' +
+      (ri.close.length ? ', ' + ri.close.length + ' Almost' : '') + (ri.redo.length ? ', ' + ri.redo.length + ' Start over' : '') +
+      (ri.left ? ', ' + ri.left + ' still to finish' : '') + '.';
+    $('vbk-n-lock').textContent = p.lock.length;
+    $('vbk-n-close').textContent = p.close.length;
+    $('vbk-n-redo').textContent = p.redo.length;
+    var once = p.onceRight.length + p.onceMissed.length;
+    var again = p.none.filter(function (w) { return !!vbkEntry(w.it).p; }).length;
+    $('vbk-line').textContent = 'Checked once: ' + once + (once ? ' (' + p.onceRight.length + ' right so far)' : '') + '. Not checked yet: ' + p.none.length + (again ? ' (' + again + ' of them for another try)' : '') + '.';
+    var note = '';
+    if (!vbkRun) {
+      var avail = p.none.length + p.ready;
+      if (!avail && p.nextAt) note = 'Nothing ready right now. Your next second checks open in ' + vbkWhen(p.nextAt) + '.';
+      else if (!avail) note = vbkWords().length ? 'All done! Every form has been checked twice.' : '';
+      else note = avail + (avail === 1 ? ' form is' : ' forms are') + ' ready to check' + (p.ready ? ' (' + p.ready + ' of them for the second time)' : '') + '.';
+      $('vbk-start').disabled = !avail;
+      var rw = vbkRedoWords(), redo = rw.length;
+      // Only offer a new round once this round is finished
+      $('vbk-again').hidden = !redo || !!(ri && ri.left);
+      $('vbk-again').textContent = 'Check my Almost and Start over forms again (' + redo + ')';
+      if (redo && !avail) {
+        var kn = rw.filter(function (w) { return vbLevel(w.it) === 'known'; }).length;
+        note = kn === redo
+          ? 'All ' + redo + ' are known in your Verbs cards. Ready to check them again!'
+          : kn + ' of ' + redo + ' are known in your Verbs cards so far. Check them again when all ' + redo + ' are known.';
+      }
+      $('vbk-start').textContent = once || p.lock.length + p.close.length + p.redo.length ? 'Keep checking' : 'Start checking';
+    }
+    $('vbk-note').textContent = note;
+    $('vbk-setup').hidden = !!vbkRun;
+    $('vbk-active').hidden = !vbkRun;
+    $('vbk-undo').disabled = !vbkUndoList.length;
+    if ($('vbk-lists').open) vbkLists(p);
+  }
+  function vbkLists(p) {
+    var body = $('vbk-lists-body');
+    clear(body);
+    var ri = vbkRoundInfo(), groups = [];
+    if (ri) groups.push(['Locked in this round', ri.lock], ['Almost this round', ri.close], ['Start over this round', ri.redo]);
+    groups.concat([['All Locked in', p.lock], ['Almost', p.close], ['Start over', p.redo], ['Checked once, right so far', p.onceRight], ['Checked once, missed so far', p.onceMissed]]).forEach(function (g) {
+      body.appendChild(el('h3', '', g[0] + ' (' + g[1].length + ')'));
+      var ul = el('ul', 'fc-miss-list');
+      g[1].slice().sort(function (x, y) { return x.it.localeCompare(y.it, 'it'); }).forEach(function (w) {
+        var li = el('li'); var i = el('span', 'it', w.it); i.lang = 'it';
+        li.appendChild(i); li.appendChild(el('span', 'en', sdPlain(w.en))); ul.appendChild(li);
+      });
+      if (!g[1].length) ul.appendChild(el('li', '', 'None yet'));
+      body.appendChild(ul);
+    });
+  }
+  $('vbk-lists').addEventListener('toggle', function () { if ($('vbk-lists').open) vbkLists(vbkPools()); });
+  function vbkFlip(on, instant) {
+    var card = $('vbk-card');
+    vbkFlipped = on;
+    if (instant) card.classList.add('noanim');
+    card.classList.toggle('flipped', on);
+    card.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (instant) { void card.offsetWidth; card.classList.remove('noanim'); }
+  }
+  function vbkShow() {
+    if (!vbkRun) { vbkRefresh(); return; }
+    while (vbkRun.queue.length) {
+      var e0 = vbkEntry(vbkRun.queue[0].it);
+      if (e0.a.length === 0 || (e0.a.length === 1 && Date.now() - e0.s >= VBK_GAP)) break;
+      vbkRun.queue.shift();
+    }
+    if (!vbkRun.queue.length) { vbkRun.queue = vbkQueue(); }
+    if (!vbkRun.queue.length) { vbkStop(); return; }
+    var w = vbkRun.queue[0];
+    $('vbk-q').textContent = w.it;
+    $('vbk-q2').textContent = w.it;
+    $('vbk-a').textContent = w.en;
+    var e = vbkEntry(w.it);
+    $('vbk-tag').textContent = e.a.length ? 'Second check' : 'First check';
+    $('vbk-pos').textContent = vbkRun.done + ' done this time';
+    vbkFlip(false, true);
+    prSpeak(w.it, 0.85);
+    $('vbk-card').setAttribute('aria-label', w.it + '. Say what it means, then tap to check.');
+    vbRefresh();
+  }
+  function vbkStart() {
+    tmTick('fc');
+    vbSessTick();
+    vbkRun = { queue: vbkQueue(), done: 0 };
+    vbkUndoList = [];
+    vbkShow();
+    $('vbk-card').focus();
+  }
+  function vbkStop() {
+    tmStop('fc');
+    vbkRun = null;
+    vbRefresh();
+    vbkPush();
+    vbPush();
+  }
+  function vbkAnswer(ok) {
+    tmTick('fc');
+    vbSessTick();
+    if (!vbkRun || !vbkRun.queue.length) return;
+    var w = vbkRun.queue.shift(), it = w.it;
+    var prevSk = vbk[it] ? { a: vbk[it].a, s: vbk[it].s } : null;
+    var prevFc = vb[it] ? JSON.parse(JSON.stringify(vb[it])) : null;
+    var e0 = vbkEntry(it);
+    // A word already checked twice this round doesn't take a third answer
+    if (e0.a.length >= 2) { vbkShow(); return; }
+    var a = e0.a + (ok ? '1' : '0');
+    vbk[it] = { a: a, s: Date.now(), r: num(e0.r) };
+    if (e0.p) vbk[it].p = e0.p;
+    vbkDirty = true; vbkLocalSave(); vbkQueueSave();
+    var d = today();
+    vbDays[d] = (vbDays[d] || 0) + 1;
+    // Almost and Start over go back into the Verbs cards (Almost or Hard); Locked in leaves them
+    if (a.length === 2 && a !== '11') {
+      var fe = vbEntry(it);
+      vb[it] = { h: a, t: fe.t + 2, r: fe.r + (a.charAt(0) === '1' ? 1 : 0) + (a.charAt(1) === '1' ? 1 : 0), s: Date.now() };
+    }
+    vbDirty = true; vbLocalSave(); vbQueueSave();
+    vbkUndoList.push({ w: w, prevSk: prevSk, prevFc: prevFc, day: d });
+    vbSess.cards++;
+    vbkRun.done++;
+    vbkShow();
+  }
+  function vbkUndo() {
+    var u = vbkUndoList.pop();
+    if (!u || !vbkRun) return;
+    if (u.prevSk) vbk[u.w.it] = u.prevSk; else delete vbk[u.w.it];
+    if (u.prevFc) vb[u.w.it] = u.prevFc; else delete vb[u.w.it];
+    if (vbDays[u.day]) vbDays[u.day]--;
+    if (!vbDays[u.day]) delete vbDays[u.day];
+    vbkDirty = true; vbkLocalSave(); vbkQueueSave();
+    vbDirty = true; vbLocalSave(); vbQueueSave();
+    vbkRun.queue.unshift(u.w);
+    vbkRun.done = Math.max(0, vbkRun.done - 1);
+    vbkShow();
+  }
+  $('vbk-start').addEventListener('click', vbkStart);
+  // New round for every word that isn't locked in yet; the last result is kept in p
+  $('vbk-again').addEventListener('click', function () {
+    var now = Date.now(), n = 0;
+    vbkWords().forEach(function (w) {
+      var e = vbkEntry(w.it);
+      if (e.a.length >= 2 && e.a !== '11') { vbk[w.it] = { a: '', s: now, r: num(e.r) + 1, p: e.a }; n++; }
+    });
+    if (!n) return;
+    vbkDirty = true; vbkLocalSave(); vbkPush();
+    vbkRefresh();
+  });
+  $('vbk-end').addEventListener('click', vbkStop);
+  $('vbk-undo').addEventListener('click', vbkUndo);
+  $('vbk-got').addEventListener('click', function () { vbkAnswer(true); });
+  $('vbk-miss').addEventListener('click', function () { vbkAnswer(false); });
+  $('vbk-card').addEventListener('click', function () { tmTick('fc'); vbSessTick(); if (vbkRun) vbkFlip(!vbkFlipped, false); });
+  $('vbk-say').addEventListener('click', function () { if (vbkRun && vbkRun.queue[0]) prSpeak(vbkRun.queue[0].it, 0.85); });
+  $('vbk-say-slow').addEventListener('click', function () { if (vbkRun && vbkRun.queue[0]) prSpeak(vbkRun.queue[0].it, 0.55); });
+  setInterval(function () { if (!vbkRun) vbkRefresh(); }, 60000);
+
+  // ----- Verbs morning review: the forms practiced since the last one (leaving out the last 3 hours), once through
+  // Saved in review/verb { days: [{ d, at, n, right }] }
+  var vbRv = { days: {} }, vbRvRef = null, vbRvDirty = false, vbRvSaving = false;
+  function vbRvMerge(list) {
+    arr(list).forEach(function (x) {
+      if (x && typeof x.d === 'string' && (!vbRv.days[x.d] || num(x.at) > num(vbRv.days[x.d].at)))
+        vbRv.days[x.d] = { d: x.d, at: num(x.at), n: num(x.n), right: num(x.right) };
+    });
+  }
+  function vbRvSave() {
+    try {
+      localStorage.setItem('vbrv-stats', JSON.stringify(Object.keys(vbRv.days).map(function (k) { return vbRv.days[k]; })));
+      localStorage.setItem('vbrv-dirty', vbRvDirty ? '1' : '');
+    } catch (e) {}
+  }
+  function vbRvPush() {
+    if (!vbRvDirty || !vbRvRef || vbRvSaving) return;
+    vbRvSaving = true;
+    tmo(vbRvRef.get()).then(function (snap) {
+      if (snap.exists) vbRvMerge((snap.data() || {}).days);
+      return tmo(vbRvRef.set({ days: Object.keys(vbRv.days).sort().map(function (k) { return vbRv.days[k]; }), updated: new Date().toISOString() }), 15000);
+    }).then(function () { vbRvSaving = false; vbRvDirty = false; vbRvSave(); }, function () { vbRvSaving = false; });
+  }
+  window.addEventListener('online', function () { vbRvPush(); });
+  setInterval(function () { if (navigator.onLine !== false) vbRvPush(); }, 60000);
+  function vbRvInit(db) {
+    try {
+      vbRvMerge(JSON.parse(localStorage.getItem('vbrv-stats') || 'null'));
+      vbRvDirty = vbRvDirty || localStorage.getItem('vbrv-dirty') === '1';
+    } catch (e) {}
+    if (!db) return;
+    vbRvRef = db.doc('review/verb');
+    tmo(vbRvRef.get()).then(function (snap) {
+      if (snap.exists) vbRvMerge((snap.data() || {}).days);
+      vbRvSave(); vbRefresh();
+      if (vbRvDirty) vbRvPush();
+    }, function () {});
+  }
+  function vbRvWords() {
+    var now = Date.now(), last = 0;
+    Object.keys(vbRv.days).forEach(function (k) { if (num(vbRv.days[k].at) > last) last = num(vbRv.days[k].at); });
+    var from = Math.max(last, now - 30 * 3600000), to = now - 3 * 3600000;
+    var byIt = {};
+    vbWords().forEach(function (w) { byIt[w.it] = w; });
+    var list = Object.keys(vb).filter(function (it) { var t = num(vb[it].s); return byIt[it] && t > from && t <= to; })
+      .map(function (it) { return byIt[it]; });
+    list = shuffle(list);
+    list.sort(function (a, b) {
+      return (vbEntry(b.it).h.slice(-1) === '0' ? 1 : 0) - (vbEntry(a.it).h.slice(-1) === '0' ? 1 : 0);
+    });
+    return list;
+  }
+  function vbRvStreak() {
+    var st = 0, day = new Date();
+    if (!vbRv.days[today()]) day.setDate(day.getDate() - 1);
+    for (var g = 0; g < 400; g++) {
+      var key = day.getFullYear() + '-' + ('0' + (day.getMonth() + 1)).slice(-2) + '-' + ('0' + day.getDate()).slice(-2);
+      if (!vbRv.days[key]) break;
+      st++; day.setDate(day.getDate() - 1);
+    }
+    return st;
+  }
+  function vbRvRefresh(inRound) {
+    var box = $('vbrv-box');
+    if (!box || !vbRv) return;
+    if (inRound) { box.hidden = true; return; }
+    var done = vbRv.days[today()], st = vbRvStreak();
+    var streak = st > 1 ? ' ' + st + ' mornings in a row.' : '';
+    if (done) {
+      box.hidden = false; box.classList.add('rv-done');
+      $('vbrv-title').textContent = 'Morning review done ✓';
+      $('vbrv-text').textContent = done.right + ' of ' + done.n + ' right the first time.' + streak;
+      $('vbrv-start').hidden = true;
+      return;
+    }
+    var list = vbRvWords();
+    box.classList.remove('rv-done');
+    $('vbrv-title').textContent = 'Morning review';
+    if (!list.length) { box.hidden = true; return; }
+    box.hidden = false;
+    var n = Math.min(list.length, 30);
+    $('vbrv-text').textContent = n + (n === 1 ? ' verb form' : ' verb forms') + ' you practiced last night' + (list.length > n ? ' (the ' + n + ' that need it most, of ' + list.length + ')' : '') +
+      '. Go through each one once, to lock in what you learned before you slept.' + streak;
+    $('vbrv-start').hidden = false;
+  }
+  $('vbrv-start').addEventListener('click', function () {
+    var list = vbRvWords().slice(0, 30);
+    if (list.length) vbStart(false, shuffle(list));
+  });
+
   // ----- Morning review: the words from last night's practice, once through the next morning
   // Saved in review/stats { days: [{ d, at, n, right }] }; voice-session words come from review/voice { words: [{ it, t }] }
   var rv = { days: {} }, rvVoice = [], rvRef = null, rvDirty = false, rvSaving = false;
@@ -4123,6 +4887,8 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     sdInit(db);
     sykInit(db);
     syInit(db);
+    vbkInit(db);
+    vbInit(db);
     ckInit(db);
     rvInit(db);
     var local = fcLoadLocal();
