@@ -812,7 +812,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
     <div id="view-say" hidden>
       <section>
         <h2>Say it</h2>
-        <p class="hint">English to Italian. The card shows the English: say the Italian word out loud, then tap the card to see it and hear it. For verbs, say the plain form (to go: andare). If another Italian word means the same, it counts as right. These scores are separate from your other cards and start from zero. A word is known when 3 of your last 4 tries are right and the last one is right.</p>
+        <p class="hint">English to Italian. The card shows the English: say the Italian word out loud, then tap the card to see it and hear it. For verbs, say the plain form (to go: andare). If another Italian word means the same, it counts as right. These scores are separate from your other cards and start from zero. A word is known when 4 of your last 5 tries are right and the last one is right.</p>
         <p class="fc-today" id="sy-today"></p>
         <p class="fc-today tm-line" id="sy-time-line"></p>
         <div id="syrv-box" class="rv-box" hidden>
@@ -1198,7 +1198,7 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
 <script>
 // Offline home-screen version: a local stand-in for Claude's database, seeded from data.json
 (function () {
-  var APP_VERSION = '202612202347';
+  var APP_VERSION = '202612242201';
   try { var t0 = localStorage.getItem('tab'); if (!t0 || t0 === 'practice') localStorage.setItem('tab', 'flash'); } catch (e) {}
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   function lsGet(k) { try { return JSON.parse(localStorage.getItem('odb:' + k) || 'null'); } catch (e) { return null; } }
@@ -3196,10 +3196,10 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
   function syLevel(it) {
     var h = syEntry(it).h;
     if (!h) return 'new';
-    // Known = 3 of the last 4 tries right, and the last one right (same as the Sound cards)
-    var last = h.slice(-4), right = 0;
+    // Known = 4 of the last 5 tries right, and the last one right (his rule from Dec 24, for relearning after the Real check)
+    var last = h.slice(-5), right = 0;
     for (var i = 0; i < last.length; i++) if (last.charAt(i) === '1') right++;
-    if (right >= 3 && h.slice(-1) === '1') return 'known';
+    if (right >= 4 && h.slice(-1) === '1') return 'known';
     return right / last.length < 0.5 ? 'hard' : 'close';
   }
   function syLocalSave() {
@@ -5609,5 +5609,3 @@ footer { margin-top: 2.75rem; color: var(--muted); font-size: 0.92rem; }
 </script>
 </body>
 </html>
-
-</body></html>
